@@ -1,0 +1,151 @@
+# CI/CD
+
+Two GitHub Actions workflows automate validation and deployment. This page
+explains how they work. For the first run, see
+[Getting started](getting-started.md#5-trigger-the-first-deployment).
+
+| Workflow | File | Trigger | Purpose |
+| --- | --- | --- | --- |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push to `main`; pull request to `main` or `dev`. | Lint and validate every layer. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Push to `main`; manual `workflow_dispatch`. | Plan, apply, and deploy. |
+
+Pinned tool versions are in [`.github/versions.env`](../../.github/versions.env).
+
+## CI - Validate
+
+CI runs independent jobs in parallel:
+
+| Job | Checks |
+| --- | --- |
+| Terraform Lint & Validate | `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`. |
+| Infra Config Schema | Validates `config/infra.yaml` against `config/infra.schema.json` with [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema). |
+| Workflow Lint | Lints the workflows with [actionlint](https://github.com/rhysd/actionlint). |
+| Ansible Lint | Runs [ansible-lint](https://ansible.readthedocs.io/projects/lint/) on `ansible/`. |
+| Docker Compose Validation | Runs `docker compose config --quiet` on every `compose.yml` and `docker-compose*.yml` under `docker/`. |
+| ShellCheck | Runs [`scripts/validate-layout.sh`](../../scripts/validate-layout.sh) and [shellcheck](https://www.shellcheck.net/) on the root scripts and `scripts/*.sh`. |
+
+CI has read-only repository permissions. It does not need secrets and does not
+touch Proxmox.
+
+Run the same checks locally with the commands in
+[Contributing](contributing.md#local-validation).
+
+## CD - Deploy to Proxmox
+
+```mermaid
+flowchart LR
+    A["detect-changes"] --> B["1. Terraform Plan"]
+    B --> C["2. Terraform Apply"]
+    C --> D["3. Deploy workloads with Ansible"]
+    A -.->|no Terraform change| D
+```
+
+### Inputs
+
+| Input | Required | Meaning |
+| --- | --- | --- |
+| `force_deploy` | yes, default `false` | Run every stage even when change detection finds no matching files. |
+
+The workflow uses the `prod` GitHub environment for the apply and deploy jobs,
+so you can add protection rules or required reviewers there.
+
+### 1. Detect changes
+
+[`dorny/paths-filter`](https://github.com/dorny/paths-filter) compares the push
+against `github.event.before`. The filters are:
+
+| Output | Paths |
+| --- | --- |
+| `terraform` | `terraform/**`, `config/**`, `report-proxmox-state.conf`, `.github/versions.env`, the setup scripts, and the state-reporting scripts. |
+| `ansible` | `ansible/**`, `config/**`, `.github/actions/**`, the bootstrap and host-key scripts, `docker/monitoring/**`. |
+| `docker` | `docker/**`. |
+
+`force_deploy` short-circuits the filter result. When you add a host or a new
+top-level directory, add its paths here; see
+[Add a VM or LXC](add-host.md#7-wire-the-host-into-the-cd-workflow).
+
+### 2. Terraform plan
+
+Runs when `terraform` is true or `force_deploy` is enabled.
+
+1. `load-secrets` decrypts `config/secrets.enc.yaml`, exports the R2 and
+   Proxmox credentials, writes the SSH keys, and starts `ssh-agent`.
+2. `connect-proxmox` joins Tailscale with the `tag:proxmox-ci` tag, installs the
+   pinned host key, and verifies SSH access.
+3. `terraform init -backend-config=backend.hcl` and `terraform plan -out=tfplan`
+   run in `terraform/`.
+4. The plan is encrypted with `sops --input-type binary` to the age recipient in
+   `.sops.yaml`. The plaintext plan is deleted.
+5. `terraform/tfplan.enc` is uploaded as the `terraform-plan` artifact with a
+   one-day retention.
+
+### 3. Terraform apply
+
+Runs after a successful plan. It downloads the artifact, decrypts it with
+`SOPS_AGE_KEY`, initializes the same backend, and runs
+`terraform apply -auto-approve tfplan`. It never re-plans, so the reviewed plan
+is the plan that is applied. The job uses the `prod` environment.
+
+### 4. Deploy workloads with Ansible
+
+The deploy job runs when:
+
+- the apply job succeeded, or Terraform was skipped because nothing relevant
+  changed; and
+- at least one of `ansible`, `docker`, `terraform`, or `force_deploy` is true.
+
+It resolves host addresses from `config/infra.yaml`, then runs, in order:
+
+1. `scripts/bootstrap-alpine-deploy.sh` for the Cloud Storage VM.
+2. `wait_for_connection` and `ansible/cloud-storage.yml`.
+3. `scripts/wait-for-proxmox-guest-key.sh`, `wait_for_connection`, and
+   `ansible/monitoring.yml` for the monitoring LXC.
+4. The same sequence for the playground VM and `ansible/playground.yml`.
+5. The bootstrap, connection check, and `ansible/dns.yml` for the DNS VM.
+
+All Ansible commands use the Proxmox host as an SSH jump host:
+
+```bash
+--ssh-common-args="-o ProxyJump=${PROXMOX_DEPLOY_USER}@${PROXMOX_HOST}"
+```
+
+The bootstrap script creates the deployment account on the Alpine VMs from the
+image's default user. The Debian-based guests already have a usable cloud-init
+account (`root` for the LXC, `debian` for the playground VM).
+
+## Composite actions
+
+| Action | Purpose |
+| --- | --- |
+| `.github/actions/load-secrets` | Installs `yq` and `sops`, decrypts the secrets file, masks values, exports environment variables, writes SSH keys, and starts `ssh-agent`. |
+| `.github/actions/connect-proxmox` | Joins Tailscale, installs the pinned host key, and verifies the deployment SSH login. |
+| `.github/actions/setup-ansible` | Installs the pinned Python, Ansible, `ansible-lint`, `passlib`, and `bcrypt` versions with pip caching. |
+
+## Secrets in the pipeline
+
+| Stage | How it reads credentials |
+| --- | --- |
+| Terraform | `carlpett/sops` data source plus environment variables exported by `load-secrets` (`PROXMOX_VE_API_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). |
+| Ansible | `community.sops.sops` lookup in each playbook. |
+| DNS stack | Ansible renders a mode-`0600` `.env` on the VM with the Cloudflare token and ACME email. |
+
+No credential is copied into a workflow file. See
+[Configuration](configuration.md#github-secrets-and-variables) for the full
+secret list.
+
+## Manual deployment
+
+1. Open **Actions → CD - Deploy to Proxmox → Run workflow**.
+2. Select the branch (normally `dev` for day-to-day work).
+3. Enable `force_deploy` if you want every stage to run.
+4. Start the run.
+
+A push to `main` also triggers the workflow. A push to `dev` does not; use the
+manual run from `dev`.
+
+## Related
+
+- [Terraform](terraform.md) for the resources being planned.
+- [Ansible](ansible.md) for the playbooks being run.
+- [Operations](operations.md) for state and secrets.
+- [Troubleshooting](troubleshooting.md) for failed runs.
