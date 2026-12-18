@@ -22,7 +22,7 @@ services. For how the components and layers fit together, see
   - an R2 bucket for Terraform state (the default configuration expects a
     bucket named `tfstate`);
   - an R2 API token with object read/write access;
-  - an API token for DNS-01 certificates (see [DNS](dns.md#1-a-cloudflare-api-token-for-rehacekdev)).
+  - an API token for DNS-01 certificates (see [DNS](dns.md#1-a-cloudflare-api-token-for-your-zone)).
 - At least one administrator SSH public key.
 
 ### Local tools

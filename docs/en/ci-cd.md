@@ -62,7 +62,7 @@ against `github.event.before`. The filters are:
 
 `force_deploy` short-circuits the filter result. When you add a host or a new
 top-level directory, add its paths here; see
-[Add a VM or LXC](add-host.md#7-wire-the-host-into-the-cd-workflow).
+[Add a VM or LXC](add-host.md#6-wire-the-host-into-the-cd-workflow).
 
 ### 2. Terraform plan
 

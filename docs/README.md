@@ -9,7 +9,7 @@ subdirectory.
 | Language | Directory | Status |
 | --- | --- | --- |
 | English (default) | [`en/`](en/README.md) | Current |
-| Czech | [`cs/`](cs/wbs.md) | Project plan only; translation welcome |
+| Czech | [`cs/`](cs/README.md) | Full translation |
 
 ## Adding a language
 

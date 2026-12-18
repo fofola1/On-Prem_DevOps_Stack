@@ -59,6 +59,7 @@ setup steps, implementation details, operating guides, or component notes.
 
 ## Language
 
-English is the default. Translations live in `docs/<language-code>/` with the
-same file names; see the [language policy](../README.md#adding-a-language).
+English is the default and the source of truth. A full Czech translation is in
+[`docs/cs/`](../cs/README.md); translations live in `docs/<language-code>/` with
+the same file names. See the [language policy](../README.md#adding-a-language).
 The Czech project plan is in [`docs/cs/wbs.md`](../cs/wbs.md).
