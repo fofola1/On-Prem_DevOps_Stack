@@ -2,7 +2,7 @@
 
 This page explains how the repository is put together: which components run
 where, how a change travels from Git to a host, and which design decisions keep
-the setup reproducible. Setup instructions are intentionally kept in
+the setup reproducible. Setup instructions are in
 [Getting started](getting-started.md) and [Configuration](configuration.md).
 
 ## System overview

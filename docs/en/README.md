@@ -1,9 +1,7 @@
 # Documentation
 
-This is the English documentation for the on-prem DevOps stack. It covers both
-how to run the project and how the code works. The two goals are kept separate:
-setup pages explain only what you must edit, while the internals pages explain
-the implementation.
+Documentation for the on-prem DevOps stack. Use the reading paths below to find
+setup steps, implementation details, operating guides, or component notes.
 
 ## Reading paths
 
@@ -64,13 +62,3 @@ the implementation.
 English is the default. Translations live in `docs/<language-code>/` with the
 same file names; see the [language policy](../README.md#adding-a-language).
 The Czech project plan is in [`docs/cs/wbs.md`](../cs/wbs.md).
-
-## Conventions used here
-
-- File paths, commands, and identifiers are written in backticks.
-- Links between documents are relative so they work on GitHub and in a local
-  Markdown viewer.
-- Setup pages describe only values you need to edit. Code pages explain how the
-  implementation works and link back to setup where a value must change.
-- Values shown in examples come from `config/infra.yaml`; replace them with
-  your own addresses and domain.

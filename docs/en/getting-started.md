@@ -2,8 +2,8 @@
 
 This page walks through the first deployment: prepare the Proxmox host, create
 the encrypted secrets, and let GitHub Actions build the VMs and deploy the
-services. It covers setup only; see [Architecture](architecture.md) if you want
-to understand how the pieces work.
+services. For how the components and layers fit together, see
+[Architecture](architecture.md).
 
 > **Before you start:** `./prepare-proxmox.sh` creates the ZFS pool from the
 > drives in `config/infra.yaml`. Those drives are wiped. Check the list before

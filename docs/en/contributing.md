@@ -60,15 +60,12 @@ See [CI/CD](ci-cd.md#ci---validate).
   update the root [`README.md`](../../README.md) when a user-facing service or
   entry point changes.
 
-### Setup and code are separate
+### Keeping pages focused
 
-- If a page's main purpose is setup, it explains what to edit and where. It
-  does not explain the implementation, except for the configuration values that
-  must be edited.
-- Code pages explain how the layer works and link to setup for the values a
-  reader must change.
-- Avoid copying the same instructions into several pages. Link to the canonical
-  page instead.
+- Setup pages list the values to change and link to internals for the details.
+- Internals pages explain behavior and link to [Configuration](configuration.md)
+  for the values involved.
+- Link to the canonical page instead of copying its steps or tables.
 
 ### Content
 
