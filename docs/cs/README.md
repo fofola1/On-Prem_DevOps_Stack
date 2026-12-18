@@ -65,4 +65,5 @@ jednotlivých komponent.
 Angličtina je výchozí a kanonickou verzí dokumentace. Tento český překlad
 zrcadlí strukturu `docs/en/` se stejnými názvy souborů; viz
 [jazyková pravidla](../README.md#adding-a-language). Původní český projektový
-plán je v [`wbs.md`](wbs.md).
+plán je v [`wbs.md`](wbs.md). Anglické README je v
+[`README.md`](../../README.md), české v [`README.cs.md`](../../README.cs.md).

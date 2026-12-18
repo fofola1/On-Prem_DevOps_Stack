@@ -23,6 +23,8 @@ subdirectory.
 4. Keep English as the source of truth. When the English page changes,
    open a follow-up translation update rather than editing the English text
    in the translated copy.
+5. Root README translations use `README.<language-code>.md` and link to each
+   other; `README.md` stays English.
 
 Technical identifiers, commands, file paths, and code blocks stay in English.
 Do not translate values such as `config/infra.yaml` or workflow names.
@@ -30,4 +32,5 @@ Do not translate values such as `config/infra.yaml` or workflow names.
 ## Start here
 
 - [English documentation index](en/README.md)
+- [Czech README](../README.cs.md)
 - [Project README](../README.md)

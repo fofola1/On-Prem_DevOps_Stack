@@ -1,5 +1,7 @@
 # On-Prem DevOps Stack
 
+**Language / Jazyk:** English · [Čeština](README.cs.md)
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/fofola1/homelab_devops/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fofola1/homelab_devops/actions/workflows/ci.yml)
 [![CD](https://github.com/fofola1/homelab_devops/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/fofola1/homelab_devops/actions/workflows/deploy.yml)
@@ -90,7 +92,7 @@ English is the default language. Translations live under `docs/<language-code>/`
 | `docker/` | Compose stacks for `cloud-storage`, `dns`, and `monitoring`. |
 | `config/` | Committed infrastructure values, encrypted secrets, and admin keys. |
 | `scripts/` | Bootstrap, host-key, state-reporting, and validation helpers. |
-| `docs/` | Documentation; English under `docs/en/`. |
+| `docs/` | Documentation; English under `docs/en/`, Czech under `docs/cs/`. |
 
 ## License
 
