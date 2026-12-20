@@ -19,6 +19,8 @@ flowchart LR
     TR -->|immich.home.example.com| IMM["cloud-storage:2283"]
     TR -->|files.home.example.com| FB["cloud-storage:8080"]
     TR -->|adguard.home.example.com| AG
+    TR -->|grafana.home.example.com| GRAF["monitoring:3000"]
+    TR -->|uptime.home.example.com| KUMA["monitoring:3001"]
 ```
 
 - **Split horizon:** lokální názvy se překládají na DNS VM (Traefik) a lokální
@@ -35,7 +37,7 @@ flowchart LR
   aby rozbitá konfigurace AdGuardu nemohla shodit DNS samotné VM.
 - **Backendy:** Traefik routery v
   [`docker/dns/traefik/dynamic.yml`](../../docker/dns/traefik/dynamic.yml)
-  odkazují na `cloud_storage.network.ip`.
+  odkazují na `cloud_storage.network.ip` a `monitoring.ip`.
 
 Příklady na této stránce používají `home.rehacek.dev`. Nahraďte ho vaší
 `dns.domain`. Doména je statická v konfiguraci Traefiku: pokud změníte
@@ -127,6 +129,8 @@ nslookup files.home.rehacek.dev 10.10.10.33
 curl -v https://immich.home.rehacek.dev
 curl -v https://files.home.rehacek.dev
 curl -v https://adguard.home.rehacek.dev
+curl -v https://grafana.home.rehacek.dev
+curl -v https://uptime.home.rehacek.dev
 ```
 
 Na DNS VM:

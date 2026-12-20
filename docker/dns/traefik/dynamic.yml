@@ -24,6 +24,22 @@ http:
         certResolver: cloudflare
       service: adguard
 
+    grafana:
+      rule: "Host(`grafana.home.rehacek.dev`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: grafana
+
+    uptime:
+      rule: "Host(`uptime.home.rehacek.dev`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: uptime
+
   services:
     immich:
       loadBalancer:
@@ -41,3 +57,15 @@ http:
       loadBalancer:
         servers:
           - url: "http://adguardhome:3000"
+
+    grafana:
+      loadBalancer:
+        servers:
+          # monitoring.ip in config/infra.yaml
+          - url: "http://10.10.10.40:3000"
+
+    uptime:
+      loadBalancer:
+        servers:
+          # monitoring.ip in config/infra.yaml
+          - url: "http://10.10.10.40:3001"
