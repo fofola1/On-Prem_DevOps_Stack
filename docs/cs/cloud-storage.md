@@ -56,17 +56,28 @@ konfigurace najdete v
 
 ## Úložiště
 
-Ve výchozím stavu jsou `/tank/immich` a `/tank/filebrowser` adresáře na disku
-samotné VM. Chcete-li je uložit na Proxmox ZFS pool:
+`cloud_storage.storage.virtiofs_shares` je v `config/infra.yaml` nastavené na
+`true`, takže `/tank/immich` a `/tank/filebrowser` jsou virtiofs mounty adresářů
+na Proxmox ZFS poolu `tank`, ne soubory na 64 GiB disku VM. Disk VM drží OS,
+obrazy kontejnerů a Docker volume `immich-postgres`.
 
-1. Vytvořte na VM zařízení virtiofs a odpovídající sdílené složky na Proxmox
-   hostiteli.
-2. V `config/infra.yaml` nastavte `cloud_storage.storage.virtiofs_shares: true`.
-3. Spusťte nasazení.
+- `./prepare-proxmox.sh` vytvoří na Proxmox hostiteli `/tank/immich`,
+  `/tank/filebrowser`, `/tank/filebrowser/folder` a `/tank/filebrowser/data`.
+- Terraform vytvoří adresářové mapování `immich` a `filebrowser` a připojí k
+  Cloud Storage VM odpovídající zařízení `virtiofs`.
+- `ansible/cloud-storage.yml` načte modul `virtiofs`, připojí sdílené složky na
+  tyto cesty a vytvoří konfiguraci FileBrowseru v připojených datech.
 
-Playbook pak načte modul `virtiofs`, připojí sdílené složky `immich` a
-`filebrowser` a zachová stejné cesty. Repozitář sdílené složky na straně
-hostitele nevytváří; nejdřív je nakonfigurujte v Proxmoxu.
+`virtiofs_shares: false` nastavte jen tehdy, když chcete `/tank` ponechat na
+disku VM. Změna vyžaduje Terraform apply a nové spuštění Ansible.
+
+Při prvním nasazení po přepnutí existující VM z lokálního disku na virtiofs
+playbook zastaví Compose stack, zkopíruje soubory pod `/tank` do sdílených
+složek a původní lokální adresáře přesune do
+`/var/lib/onprem/virtiofs-migration-backup` na VM. Po nasazení data ověřte a pak
+tento záložní adresář smažte, aby se uvolnilo místo na disku VM. Pokud obsahuje
+soubory lokální cesta i její hostitelská sdílená složka, migrace odmítne přepsat
+data a skončí chybou k ručnímu srovnání.
 
 > **Konflikty UID:** když je stejný pool připojený z více guestů, stejný soubor
 > může mít různé vlastníky. Udržujte mapování UID/GID konzistentní a vyhněte se
@@ -108,8 +119,12 @@ Compose soubor nastavuje `TZ=Etc/UTC`. Pokud potřebujete místní čas, změňt
   `/tank/filebrowser/folder` a `/tank/filebrowser/data` je `1000:1000`.
 - **Migrace Immich selže:** zkontrolujte `docker compose logs immich` v deploy
   cestě; databáze musí být nejdřív zdravá.
-- **Chybí virtiofs mount:** potvrďte sdílené složky na hostiteli a že
-  `cloud_storage.storage.virtiofs_shares` je `true`, pak znovu spusťte playbook.
+- **Chybí virtiofs mount:** spusťte `./prepare-proxmox.sh`, který vytvoří
+  adresáře pod `/tank` a oprávnění Mapping, ponechte
+  `cloud_storage.storage.virtiofs_shares` na `true` a znovu nasaďte.
+- **Migrace virtiofs odmítne přepsat data:** lokální cesta `/tank` na VM i její
+  hostitelská sdílená složka obsahují soubory. Zazálohujte obojí, jednu stranu
+  přesuňte jinam nebo zkopírujte ručně a znovu spusťte playbook.
 - **Nelze otevřít UI:** zkontrolujte adresu VM v `config/infra.yaml` a mapování
   portů v `docker/cloud-storage/compose.yml`.
 

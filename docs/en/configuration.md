@@ -55,7 +55,7 @@ disk, remove `zfs` or set `drives: []`.
 | `network.cidr` | integer | Subnet prefix, for example `24`. |
 | `network.gateway` | IPv4 | Default gateway; also used as the first DNS resolver. |
 | `deploy.path` | path | Directory on the VM where the Compose stack is copied. |
-| `storage.virtiofs_shares` | boolean | Mount `/tank/immich` and `/tank/filebrowser` from Proxmox over virtiofs. Requires host-side shares; leave `false` to keep them on the VM disk. |
+| `storage.virtiofs_shares` | boolean | Mount `/tank/immich` and `/tank/filebrowser` from directories on the Proxmox ZFS pool over virtiofs. Set to `true` in `config/infra.yaml`; leave `false` only to keep them on the VM disk. |
 
 The Cloud Storage VM's CPU, memory, disk size, and network bridge are Terraform
 variables, not `infra.yaml` keys. Their defaults are in

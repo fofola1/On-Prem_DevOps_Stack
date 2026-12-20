@@ -40,6 +40,7 @@ Ansible před úlohami pro balíčky vypíše `cloud-init status --long`.
 | `Failed to update the package cache` nebo časový limit `apk` | VM se nedostane k bráně nebo uvedeným resolverům | Zkontrolujte `ip route` a `/etc/resolv.conf`; Ansible přepíše resolvery na bránu plus `1.1.1.1`. Opravte bránu v `config/infra.yaml`. |
 | Bootstrap `apk add sudo` selže po opakováních | Během bootstrapu není DNS/egress | Opravte bránu/DNS; znovu spusťte workflow. |
 | `Permission check failed (..., SDN.Use)` | Chybí SDN ACL ze setupu | Znovu spusťte `./prepare-proxmox.sh` ze stroje, který se dostane na hostitele. |
+| `Permission check failed (..., Mapping.Use)` | Chybí oprávnění pro adresářová mapování ze setupu | Znovu spusťte `./prepare-proxmox.sh`, který aktualizuje roli API a ACL `/mapping/dir`. |
 
 ## Terraform a Proxmox
 
@@ -62,6 +63,7 @@ Ansible před úlohami pro balíčky vypíše `cloud-init status --long`.
 | `THE TASK INCLUDED A FILE WITH SECRETS` / `no_log` | Očekávané u úloh s tajnými hodnotami | Výstup úlohy kontrolujte jen v případě potřeby; hodnoty jsou maskované. |
 | `sshd -t` selže | Chyba syntaxe v `/etc/ssh/sshd_config.d/10-onprem.conf` | Otevřete soubor na guestu; playbook ho validuje před reloadem. |
 | `docker compose` nenalezeno | Chybí Compose plugin na Debianu | Ověřte, že `/usr/local/lib/docker/cli-plugins/docker-compose` je spustitelný, nebo znovu spusťte playbook. |
+| Migrace virtiofs odmítne přepsat data | Lokální `/tank` na VM i hostitelská sdílená složka obsahují soubory | Zazálohujte obojí, jednu stranu přesuňte jinam nebo zkopírujte ručně a znovu spusťte playbook. |
 | Playbook se nemůže připojit k LXC | Host klíč guesta ještě nebyl naskenovaný | `scripts/wait-for-proxmox-guest-key.sh` skenuje přes jump host; zkontrolujte, že běžel před `wait_for_connection`. |
 
 ## Docker služby
@@ -71,7 +73,8 @@ Ansible před úlohami pro balíčky vypíše `cloud-init status --long`.
 | Kontejner se neustále restartuje | `cd <deploy path> && docker compose ps` a `logs <service>` | Opravte konfiguraci, tajné hodnoty nebo oprávnění a znovu spusťte playbook/workflow. |
 | Migrace databáze Immich selže | `docker compose logs immich-database immich` | Ověřte, že je databáze zdravá a volume je zapisovatelný. |
 | FileBrowser nemůže zapisovat | Vlastnictví `/tank/filebrowser/folder` a `/tank/filebrowser/data` | Nastavte vlastnictví `1000:1000`; znovu spusťte Cloud Storage playbook. |
-| Chybí sdílené složky virtiofs | `mount | grep virtiofs` na VM | Nakonfigurujte sdílené složky hostitele, nastavte `cloud_storage.storage.virtiofs_shares: true` a znovu nasaďte. |
+| Immich/FileBrowser ukazuje jen ~60 GB volného místa | `/tank` je stále na 64 GiB disku VM, protože je `virtiofs_shares` `false` nebo nejsou sdílené složky připojené | Nastavte `cloud_storage.storage.virtiofs_shares: true`, znovu spusťte `./prepare-proxmox.sh`, aplikujte Terraform a nasaďte přes Ansible. |
+| Chybí sdílené složky virtiofs | `mount | grep virtiofs` na VM | Znovu spusťte `./prepare-proxmox.sh`, který vytvoří adresáře pod `/tank` a oprávnění Mapping, ponechte `cloud_storage.storage.virtiofs_shares: true` a znovu nasaďte. |
 | `docker compose config` selže v CI | Syntaxe Compose nebo chybějící proměnná | Spusťte `docker compose -f docker/<stack>/compose.yml config` lokálně. |
 | Chybí `.env` DNS stacku | Soubor s právy `0600` v `dns.deploy.path` | Znovu spusťte `ansible/dns.yml`; vyrenderuje soubor ze SOPS. |
 | Monitoring stack se nespustí | Příznaky LXC | Potvrďte `nesting = true` na kontejneru v Proxmoxu. |

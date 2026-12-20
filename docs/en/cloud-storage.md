@@ -55,16 +55,28 @@ initial credentials and configuration options.
 
 ## Storage
 
-By default `/tank/immich` and `/tank/filebrowser` are directories on the VM's
-own disk. To store them on the Proxmox ZFS pool instead:
+`cloud_storage.storage.virtiofs_shares` is `true` in `config/infra.yaml`, so
+`/tank/immich` and `/tank/filebrowser` are virtiofs mounts of directories on the
+Proxmox `tank` ZFS pool rather than files on the 64 GiB VM disk. The VM disk
+holds the OS, container images, and the `immich-postgres` Docker volume.
 
-1. Create virtiofs devices on the VM and matching shares on the Proxmox host.
-2. Set `cloud_storage.storage.virtiofs_shares: true` in `config/infra.yaml`.
-3. Run the deployment.
+- `./prepare-proxmox.sh` creates `/tank/immich`, `/tank/filebrowser`,
+  `/tank/filebrowser/folder`, and `/tank/filebrowser/data` on the Proxmox host.
+- Terraform creates the `immich` and `filebrowser` directory mappings and
+  attaches matching `virtiofs` devices to the Cloud Storage VM.
+- `ansible/cloud-storage.yml` loads the `virtiofs` module, mounts the shares at
+  those paths, and creates the FileBrowser config inside the mounted data.
 
-The playbook then loads the `virtiofs` module, mounts the `immich` and
-`filebrowser` shares, and keeps the same paths. The repository does not create
-the host-side shares; configure them on Proxmox first.
+Set `virtiofs_shares: false` only to keep `/tank` on the VM's own disk. Changing
+the setting requires a Terraform apply and a new Ansible run.
+
+On the first deployment after switching an existing VM from local disk to
+virtiofs, the playbook stops the Compose stack, copies files under `/tank` into
+the shares, and moves the old local directories to
+`/var/lib/onprem/virtiofs-migration-backup` on the VM. Verify the data after
+deployment, then delete that backup directory to free space on the VM disk. If
+both a local path and its host share contain files, migration refuses to
+overwrite and fails for manual reconciliation.
 
 > **UID conflicts:** when the same pool is mounted from multiple guests, the
 > same file can be seen with different owners. Keep the UID/GID mapping
@@ -106,8 +118,12 @@ The Compose file sets `TZ=Etc/UTC`. If you need local time, change it in
   `/tank/filebrowser/folder` and `/tank/filebrowser/data` is `1000:1000`.
 - **Immich migration fails:** inspect `docker compose logs immich` in the deploy
   path; the database must be healthy first.
-- **Virtiofs mount missing:** confirm the host shares and that
-  `cloud_storage.storage.virtiofs_shares` is `true`, then rerun the playbook.
+- **Virtiofs mount missing:** run `./prepare-proxmox.sh` to create the `/tank`
+  directories and Mapping privileges, keep
+  `cloud_storage.storage.virtiofs_shares` set to `true`, then redeploy.
+- **Virtiofs migration refuses to overwrite:** both the VM-local `/tank` path
+  and its host share contain files. Back up both, move one aside or copy
+  manually, then rerun the playbook.
 - **Cannot reach the UI:** check the VM address in `config/infra.yaml` and the
   port mapping in `docker/cloud-storage/compose.yml`.
 

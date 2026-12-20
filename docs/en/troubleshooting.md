@@ -38,6 +38,7 @@ immediately. Ansible prints `cloud-init status --long` before package tasks.
 | `Failed to update the package cache` or `apk` times out | VM cannot reach the gateway or listed resolvers | Check `ip route` and `/etc/resolv.conf`; Ansible rewrites resolvers to gateway plus `1.1.1.1`. Fix the gateway in `config/infra.yaml`. |
 | Bootstrap `apk add sudo` fails after retries | No DNS/egress during bootstrap | Fix gateway/DNS; rerun the workflow. |
 | `Permission check failed (..., SDN.Use)` | Missing SDN ACL from setup | Rerun `./prepare-proxmox.sh` from a machine that can reach the host. |
+| `Permission check failed (..., Mapping.Use)` | Missing directory mapping privileges from setup | Rerun `./prepare-proxmox.sh` to update the API role and `/mapping/dir` ACL. |
 
 ## Terraform and Proxmox
 
@@ -60,6 +61,7 @@ immediately. Ansible prints `cloud-init status --long` before package tasks.
 | `THE TASK INCLUDED A FILE WITH SECRETS` / `no_log` | Expected on secret tasks | Check the task output only when needed; values are masked. |
 | `sshd -t` fails | Config syntax error in `/etc/ssh/sshd_config.d/10-onprem.conf` | Open the file on the guest; the playbook validates before reloading. |
 | `docker compose` not found | Compose plugin missing on Debian | Confirm `/usr/local/lib/docker/cli-plugins/docker-compose` is executable or rerun the playbook. |
+| Virtiofs migration refuses to overwrite | Both VM-local `/tank` and the host share contain files | Back up both, move one side aside or copy manually, then rerun the playbook. |
 | Playbook cannot connect to LXC | Guest host key not yet scanned | `scripts/wait-for-proxmox-guest-key.sh` scans through the jump host; check that it ran before `wait_for_connection`. |
 
 ## Docker services
@@ -69,7 +71,8 @@ immediately. Ansible prints `cloud-init status --long` before package tasks.
 | A container keeps restarting | `cd <deploy path> && docker compose ps` and `logs <service>` | Fix the configuration, secrets, or permissions, then rerun the playbook/workflow. |
 | Immich database migration fails | `docker compose logs immich-database immich` | Ensure the database is healthy and the volume is writable. |
 | FileBrowser cannot write | Ownership of `/tank/filebrowser/folder` and `/tank/filebrowser/data` | Set ownership to `1000:1000`; rerun the Cloud Storage playbook. |
-| Virtiofs shares missing | `mount | grep virtiofs` on the VM | Configure host shares, set `cloud_storage.storage.virtiofs_shares: true`, redeploy. |
+| Immich/FileBrowser shows only ~60 GB free | `/tank` is still on the 64 GiB VM disk because `virtiofs_shares` is `false` or the shares are not mounted | Set `cloud_storage.storage.virtiofs_shares: true`, rerun `./prepare-proxmox.sh`, apply Terraform, and deploy with Ansible. |
+| Virtiofs shares missing | `mount | grep virtiofs` on the VM | Rerun `./prepare-proxmox.sh` to create the `/tank` directories and Mapping privileges, keep `cloud_storage.storage.virtiofs_shares: true`, and redeploy. |
 | `docker compose config` fails in CI | Compose syntax or missing variable | Run `docker compose -f docker/<stack>/compose.yml config` locally. |
 | DNS stack `.env` missing | Mode `0600` file in `dns.deploy.path` | Rerun `ansible/dns.yml`; it renders the file from SOPS. |
 | Monitoring stack does not start | LXC feature flags | Confirm `nesting = true` on the container in Proxmox. |

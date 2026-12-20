@@ -57,7 +57,7 @@ jeden disk, `zfs` odstraňte nebo nastavte `drives: []`.
 | `network.cidr` | integer | Prefix podsítě, například `24`. |
 | `network.gateway` | IPv4 | Výchozí brána; zároveň první DNS resolver. |
 | `deploy.path` | path | Adresář na VM, kam se zkopíruje Compose stack. |
-| `storage.virtiofs_shares` | boolean | Připojí `/tank/immich` a `/tank/filebrowser` z Proxmoxu přes virtiofs. Vyžaduje sdílené složky na hostiteli; pro ponechání na disku VM nechte `false`. |
+| `storage.virtiofs_shares` | boolean | Připojí `/tank/immich` a `/tank/filebrowser` z adresářů na Proxmox ZFS poolu přes virtiofs. V `config/infra.yaml` je nastavené na `true`; `false` použijte jen pro ponechání na disku VM. |
 
 CPU, paměť, velikost disku a síťový bridge Cloud Storage VM jsou proměnné
 Terraformu, ne klíče v `infra.yaml`. Jejich výchozí hodnoty jsou v

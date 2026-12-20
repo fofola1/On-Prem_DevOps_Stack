@@ -156,6 +156,15 @@ Setup skript je jediné místo, které pool vytváří nebo zvětšuje. CI ZFS
 nespravuje. Po úpravě seznamu disků znovu spusťte `./prepare-proxmox.sh` ze
 stroje, který se dostane na hostitele.
 
+Stejný skript vytváří `/tank/immich`, `/tank/filebrowser`,
+`/tank/filebrowser/folder` a `/tank/filebrowser/data`, když je
+`cloud_storage.storage.virtiofs_shares` `true`. Cloud Storage VM je připojuje
+přes virtiofs, takže data aplikací jsou na ZFS poolu, ne na disku VM. Při prvním
+přepnutí z lokálního disku Ansible zkopíruje existující data z `/tank` do
+sdílených složek a původní adresáře ponechá v
+`/var/lib/onprem/virtiofs-migration-backup` na VM, dokud je po ověření
+neodstraníte.
+
 ## Zálohy
 
 V tomto repozitáři není implementovaná žádná zálohovací úloha. Rozhodněte a

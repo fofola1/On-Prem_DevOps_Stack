@@ -153,6 +153,15 @@ The setup script is the only place that creates or grows the pool. CI does not
 manage ZFS. Rerun `./prepare-proxmox.sh` from a machine that can reach the host
 after editing the drive list.
 
+The same script creates `/tank/immich`, `/tank/filebrowser`,
+`/tank/filebrowser/folder`, and `/tank/filebrowser/data` when
+`cloud_storage.storage.virtiofs_shares` is `true`. The Cloud Storage VM mounts
+them over virtiofs so application data lives on the ZFS pool, not the VM disk.
+On the first switch from local disk storage, Ansible copies existing `/tank`
+data to the shares and keeps the old directories in
+`/var/lib/onprem/virtiofs-migration-backup` on the VM until you verify and
+remove them.
+
 ## Backups
 
 No backup job is implemented in this repository. Decide and document a backup
