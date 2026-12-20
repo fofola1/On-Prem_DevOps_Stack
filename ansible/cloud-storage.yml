@@ -210,22 +210,12 @@
       loop:
         - { path: /tank/immich, owner: root, group: root }
         - { path: /tank/filebrowser, owner: "1000", group: "1000" }
-        # FileBrowser runs as uid 1000 and writes its database next to the
-        # config, so both mounted paths must belong to that user.
-        - { path: /tank/filebrowser/data, owner: "1000", group: "1000" }
-        - { path: /tank/filebrowser/folder, owner: "1000", group: "1000" }
 
-    - name: Create the FileBrowser configuration if missing
-      ansible.builtin.copy:
-        dest: /tank/filebrowser/data/config.yaml
-        owner: "1000"
-        group: "1000"
-        mode: "0644"
-        force: false
-        content: |
-          server:
-            sources:
-              - path: /folder
+    - name: Migrate VM-local storage into the virtiofs shares
+      ansible.builtin.script:
+        cmd: ../scripts/migrate-virtiofs-shares.sh {{ cloud_storage.deploy.path | quote }}
+        creates: /var/lib/onprem/virtiofs-shares.migrated
+      when: cloud_storage.storage.virtiofs_shares | default(false)
 
     - name: Mount the Immich storage share over virtiofs
       ansible.posix.mount:
@@ -242,6 +232,33 @@
         fstype: virtiofs
         state: mounted
       when: cloud_storage.storage.virtiofs_shares | default(false)
+
+    - name: Prepare the shared storage directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "0755"
+      loop:
+        - { path: /tank/immich, owner: root, group: root }
+        - { path: /tank/filebrowser, owner: "1000", group: "1000" }
+        # FileBrowser runs as uid 1000 and writes its database next to the
+        # config, so both mounted paths must belong to that user.
+        - { path: /tank/filebrowser/data, owner: "1000", group: "1000" }
+        - { path: /tank/filebrowser/folder, owner: "1000", group: "1000" }
+
+    - name: Create the FileBrowser configuration if missing
+      ansible.builtin.copy:
+        dest: /tank/filebrowser/data/config.yaml
+        owner: "1000"
+        group: "1000"
+        mode: "0644"
+        force: false
+        content: |
+          server:
+            sources:
+              - path: /folder
 
     - name: Create the SSH configuration directory
       ansible.builtin.file:

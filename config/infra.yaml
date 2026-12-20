@@ -51,10 +51,11 @@ cloud_storage:
   deploy:
     path: "/opt/docker"
   storage:
-    # Mount /tank/immich and /tank/filebrowser from Proxmox over virtiofs.
-    # Requires virtiofs devices on the VM and matching shares on the host;
-    # leave false to keep those paths on the VM's own disk.
-    virtiofs_shares: false
+    # Store /tank/immich and /tank/filebrowser on the Proxmox ZFS pool and
+    # mount them in the VM over virtiofs. Terraform creates the Proxmox
+    # directory mappings and virtiofs devices; ./prepare-proxmox.sh creates
+    # the host directories on /tank.
+    virtiofs_shares: true
 
 # Standalone scratch VM. Cloned from a pre-existing Debian cloud template on
 # Proxmox (template_vm_id; not the managed cloud_storage template); Ansible
