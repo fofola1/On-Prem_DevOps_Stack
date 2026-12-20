@@ -55,7 +55,7 @@ ansible-inventory -i ansible/inventory/proxmox.yml --graph
 
 | Playbook | Group | What it does |
 | --- | --- | --- |
-| [`cloud-storage.yml`](../../ansible/cloud-storage.yml) | `cloud_storage_hosts` | Waits for cloud-init, writes DNS, installs base packages and Docker, creates `admin` and `deployer`, locks the image user, migrates VM-local `/tank` data, mounts `/tank/immich` and `/tank/filebrowser` over virtiofs, prepares nested directories and FileBrowser config, hardens SSH, copies and starts the Cloud Storage stack. |
+| [`cloud-storage.yml`](../../ansible/cloud-storage.yml) | `cloud_storage_hosts` | Waits for cloud-init, writes DNS, installs base packages and Docker, creates `admin` and `deployer`, locks the image user, mounts `/tank/immich` and `/tank/filebrowser` over virtiofs, prepares nested directories and FileBrowser config, hardens SSH, copies and starts the Cloud Storage stack. |
 | [`dns.yml`](../../ansible/dns.yml) | `dns_hosts` | Same access and Docker setup, renders `AdGuardHome.yaml.j2` to `dns.data_path`, writes a mode-`0600` `.env`, copies and starts the DNS stack. |
 | [`monitoring.yml`](../../ansible/monitoring.yml) | `monitoring_hosts` | Installs Debian packages, Docker, and the Compose v2 plugin, writes `.env`, copies and starts the monitoring stack. |
 | [`playground.yml`](../../ansible/playground.yml) | `playground_hosts` | Installs base packages, Docker, and the Compose v2 plugin. Deploys no stack. |

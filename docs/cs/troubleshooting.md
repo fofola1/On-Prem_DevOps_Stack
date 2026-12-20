@@ -63,7 +63,6 @@ Ansible před úlohami pro balíčky vypíše `cloud-init status --long`.
 | `THE TASK INCLUDED A FILE WITH SECRETS` / `no_log` | Očekávané u úloh s tajnými hodnotami | Výstup úlohy kontrolujte jen v případě potřeby; hodnoty jsou maskované. |
 | `sshd -t` selže | Chyba syntaxe v `/etc/ssh/sshd_config.d/10-onprem.conf` | Otevřete soubor na guestu; playbook ho validuje před reloadem. |
 | `docker compose` nenalezeno | Chybí Compose plugin na Debianu | Ověřte, že `/usr/local/lib/docker/cli-plugins/docker-compose` je spustitelný, nebo znovu spusťte playbook. |
-| Migrace virtiofs odmítne přepsat data | Lokální `/tank` na VM i hostitelská sdílená složka obsahují soubory | Zazálohujte obojí, jednu stranu přesuňte jinam nebo zkopírujte ručně a znovu spusťte playbook. |
 | Playbook se nemůže připojit k LXC | Host klíč guesta ještě nebyl naskenovaný | `scripts/wait-for-proxmox-guest-key.sh` skenuje přes jump host; zkontrolujte, že běžel před `wait_for_connection`. |
 
 ## Docker služby

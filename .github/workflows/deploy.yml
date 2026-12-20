@@ -56,7 +56,6 @@ jobs:
                           - 'config/**'
                           - '.github/actions/**'
                           - 'scripts/bootstrap-alpine-deploy.sh'
-                          - 'scripts/migrate-virtiofs-shares.sh'
                           - 'scripts/wait-for-proxmox-guest-key.sh'
                           - 'scripts/proxmox-known-hosts.sh'
                           - 'docker/monitoring/**'

@@ -61,7 +61,6 @@ immediately. Ansible prints `cloud-init status --long` before package tasks.
 | `THE TASK INCLUDED A FILE WITH SECRETS` / `no_log` | Expected on secret tasks | Check the task output only when needed; values are masked. |
 | `sshd -t` fails | Config syntax error in `/etc/ssh/sshd_config.d/10-onprem.conf` | Open the file on the guest; the playbook validates before reloading. |
 | `docker compose` not found | Compose plugin missing on Debian | Confirm `/usr/local/lib/docker/cli-plugins/docker-compose` is executable or rerun the playbook. |
-| Virtiofs migration refuses to overwrite | Both VM-local `/tank` and the host share contain files | Back up both, move one side aside or copy manually, then rerun the playbook. |
 | Playbook cannot connect to LXC | Guest host key not yet scanned | `scripts/wait-for-proxmox-guest-key.sh` scans through the jump host; check that it ran before `wait_for_connection`. |
 
 ## Docker services

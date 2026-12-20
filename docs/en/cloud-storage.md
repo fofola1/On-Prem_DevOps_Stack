@@ -70,13 +70,9 @@ holds the OS, container images, and the `immich-postgres` Docker volume.
 Set `virtiofs_shares: false` only to keep `/tank` on the VM's own disk. Changing
 the setting requires a Terraform apply and a new Ansible run.
 
-On the first deployment after switching an existing VM from local disk to
-virtiofs, the playbook stops the Compose stack, copies files under `/tank` into
-the shares, and moves the old local directories to
-`/var/lib/onprem/virtiofs-migration-backup` on the VM. Verify the data after
-deployment, then delete that backup directory to free space on the VM disk. If
-both a local path and its host share contain files, migration refuses to
-overwrite and fails for manual reconciliation.
+Enabling virtiofs on an existing VM hides files currently stored directly under
+`/tank` on the VM disk; back them up or move them to the host directories
+before switching.
 
 > **UID conflicts:** when the same pool is mounted from multiple guests, the
 > same file can be seen with different owners. Keep the UID/GID mapping
@@ -121,9 +117,6 @@ The Compose file sets `TZ=Etc/UTC`. If you need local time, change it in
 - **Virtiofs mount missing:** run `./prepare-proxmox.sh` to create the `/tank`
   directories and Mapping privileges, keep
   `cloud_storage.storage.virtiofs_shares` set to `true`, then redeploy.
-- **Virtiofs migration refuses to overwrite:** both the VM-local `/tank` path
-  and its host share contain files. Back up both, move one aside or copy
-  manually, then rerun the playbook.
 - **Cannot reach the UI:** check the VM address in `config/infra.yaml` and the
   port mapping in `docker/cloud-storage/compose.yml`.
 

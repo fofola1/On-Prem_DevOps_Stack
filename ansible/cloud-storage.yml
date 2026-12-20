@@ -211,12 +211,6 @@
         - { path: /tank/immich, owner: root, group: root }
         - { path: /tank/filebrowser, owner: "1000", group: "1000" }
 
-    - name: Migrate VM-local storage into the virtiofs shares
-      ansible.builtin.script:
-        cmd: ../scripts/migrate-virtiofs-shares.sh {{ cloud_storage.deploy.path | quote }}
-        creates: /var/lib/onprem/virtiofs-shares.migrated
-      when: cloud_storage.storage.virtiofs_shares | default(false)
-
     - name: Mount the Immich storage share over virtiofs
       ansible.posix.mount:
         path: /tank/immich

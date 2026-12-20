@@ -159,11 +159,7 @@ stroje, který se dostane na hostitele.
 Stejný skript vytváří `/tank/immich`, `/tank/filebrowser`,
 `/tank/filebrowser/folder` a `/tank/filebrowser/data`, když je
 `cloud_storage.storage.virtiofs_shares` `true`. Cloud Storage VM je připojuje
-přes virtiofs, takže data aplikací jsou na ZFS poolu, ne na disku VM. Při prvním
-přepnutí z lokálního disku Ansible zkopíruje existující data z `/tank` do
-sdílených složek a původní adresáře ponechá v
-`/var/lib/onprem/virtiofs-migration-backup` na VM, dokud je po ověření
-neodstraníte.
+přes virtiofs, takže data aplikací jsou na ZFS poolu, ne na disku VM.
 
 ## Zálohy
 

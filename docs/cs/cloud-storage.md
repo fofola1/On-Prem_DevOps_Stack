@@ -71,13 +71,9 @@ obrazy kontejnerů a Docker volume `immich-postgres`.
 `virtiofs_shares: false` nastavte jen tehdy, když chcete `/tank` ponechat na
 disku VM. Změna vyžaduje Terraform apply a nové spuštění Ansible.
 
-Při prvním nasazení po přepnutí existující VM z lokálního disku na virtiofs
-playbook zastaví Compose stack, zkopíruje soubory pod `/tank` do sdílených
-složek a původní lokální adresáře přesune do
-`/var/lib/onprem/virtiofs-migration-backup` na VM. Po nasazení data ověřte a pak
-tento záložní adresář smažte, aby se uvolnilo místo na disku VM. Pokud obsahuje
-soubory lokální cesta i její hostitelská sdílená složka, migrace odmítne přepsat
-data a skončí chybou k ručnímu srovnání.
+Povolení virtiofs na existující VM skryje soubory, které jsou momentálně přímo
+pod `/tank` na disku VM; před přepnutím je zazálohujte nebo přesuňte do
+hostitelských adresářů.
 
 > **Konflikty UID:** když je stejný pool připojený z více guestů, stejný soubor
 > může mít různé vlastníky. Udržujte mapování UID/GID konzistentní a vyhněte se
@@ -122,9 +118,6 @@ Compose soubor nastavuje `TZ=Etc/UTC`. Pokud potřebujete místní čas, změňt
 - **Chybí virtiofs mount:** spusťte `./prepare-proxmox.sh`, který vytvoří
   adresáře pod `/tank` a oprávnění Mapping, ponechte
   `cloud_storage.storage.virtiofs_shares` na `true` a znovu nasaďte.
-- **Migrace virtiofs odmítne přepsat data:** lokální cesta `/tank` na VM i její
-  hostitelská sdílená složka obsahují soubory. Zazálohujte obojí, jednu stranu
-  přesuňte jinam nebo zkopírujte ručně a znovu spusťte playbook.
 - **Nelze otevřít UI:** zkontrolujte adresu VM v `config/infra.yaml` a mapování
   portů v `docker/cloud-storage/compose.yml`.
 
