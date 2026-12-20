@@ -46,7 +46,7 @@ Grafana je provisionovaná s:
   (`docker/monitoring/grafana/dashboards/monitoring.json`);
 - vypnutou registrací uživatelů.
 
-Přihlaste se na `http://<monitoring-ip>:3000`. Admin uživatel je
+Přihlaste se na `https://grafana.<dns.domain>` nebo `http://<monitoring-ip>:3000`. Admin uživatel je
 `access.admin_user`. Heslo pochází z Ansible proměnné
 `monitoring_grafana_admin_password` a pokud není nastavená, výchozí je `admin`.
 CD workflow ji nenastavuje, takže ji změňte, než Grafanu vystavíte mimo
@@ -95,8 +95,9 @@ Služba `kuma-setup` běží před Uptime Kuma a:
 `__CLOUD_STORAGE_IP__` adresou `cloud_storage.network.ip` z renderovaného
 `.env`.
 
-Protože je přihlašování vypnuté, berte port `3001` jako interní stavovou
-stránku. Nezveřejňujte ho bez přidání autentizace.
+Stavová stránka je dostupná na `https://uptime.<dns.domain>` nebo
+`http://<monitoring-ip>:3001`. Protože je přihlašování vypnuté, berte ji jako
+interní stavovou stránku. Nezveřejňujte ji bez přidání autentizace.
 
 ### Přidání monitoru
 

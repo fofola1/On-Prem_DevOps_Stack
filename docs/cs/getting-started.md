@@ -166,6 +166,8 @@ Poté, co klienta v LAN namiřujete na DNS VM (viz [DNS](dns.md#3-dns-v-lan-nami
 ```bash
 nslookup immich.home.rehacek.dev 10.10.10.33
 curl -v https://immich.home.rehacek.dev
+curl -v https://grafana.home.rehacek.dev
+curl -v https://uptime.home.rehacek.dev
 ```
 
 Názvy hostitelů závisí na `dns.domain` a routerech v

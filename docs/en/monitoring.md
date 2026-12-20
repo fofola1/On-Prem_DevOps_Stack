@@ -43,7 +43,7 @@ Grafana is provisioned with:
 - the `Homelab Monitoring` dashboard (`docker/monitoring/grafana/dashboards/monitoring.json`);
 - disabled user sign-up.
 
-Login at `http://<monitoring-ip>:3000`. The admin user is `access.admin_user`.
+Login at `https://grafana.<dns.domain>` or `http://<monitoring-ip>:3000`. The admin user is `access.admin_user`.
 The password comes from the Ansible variable `monitoring_grafana_admin_password`
 and defaults to `admin` when it is not set. The CD workflow does not set it, so
 change it before exposing Grafana beyond a trusted network:
@@ -90,8 +90,9 @@ The `kuma-setup` service runs before Uptime Kuma and:
 `INSERT OR IGNORE` makes reruns idempotent. The setup script replaces
 `__CLOUD_STORAGE_IP__` with `cloud_storage.network.ip` from the rendered `.env`.
 
-Because login is disabled, treat port `3001` as an internal status page. Do not
-publish it without adding authentication.
+The status page is available at `https://uptime.<dns.domain>` or
+`http://<monitoring-ip>:3001`. Because login is disabled, treat it as an
+internal status page. Do not publish it without adding authentication.
 
 ### Add a monitor
 

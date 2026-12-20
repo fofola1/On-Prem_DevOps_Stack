@@ -17,6 +17,8 @@ flowchart LR
     TR -->|immich.home.example.com| IMM["cloud-storage:2283"]
     TR -->|files.home.example.com| FB["cloud-storage:8080"]
     TR -->|adguard.home.example.com| AG
+    TR -->|grafana.home.example.com| GRAF["monitoring:3000"]
+    TR -->|uptime.home.example.com| KUMA["monitoring:3001"]
 ```
 
 - **Split horizon:** local names resolve to the DNS VM (Traefik), and local
@@ -34,7 +36,7 @@ flowchart LR
   a broken AdGuard configuration cannot take the VM's DNS down.
 - **Backends:** the Traefik routers in
   [`docker/dns/traefik/dynamic.yml`](../../docker/dns/traefik/dynamic.yml) point at
-  `cloud_storage.network.ip`.
+  `cloud_storage.network.ip` and `monitoring.ip`.
 
 The examples on this page use `home.rehacek.dev`. Replace it with your
 `dns.domain`. The domain is static in the Traefik configuration: if you change
@@ -126,6 +128,8 @@ nslookup files.home.rehacek.dev 10.10.10.33
 curl -v https://immich.home.rehacek.dev
 curl -v https://files.home.rehacek.dev
 curl -v https://adguard.home.rehacek.dev
+curl -v https://grafana.home.rehacek.dev
+curl -v https://uptime.home.rehacek.dev
 ```
 
 On the DNS VM:

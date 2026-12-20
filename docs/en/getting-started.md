@@ -162,6 +162,8 @@ After pointing a LAN client at the DNS VM (see [DNS](dns.md#3-lan-dns-point-clie
 ```bash
 nslookup immich.home.rehacek.dev 10.10.10.33
 curl -v https://immich.home.rehacek.dev
+curl -v https://grafana.home.rehacek.dev
+curl -v https://uptime.home.rehacek.dev
 ```
 
 The hostnames depend on `dns.domain` and the routers in
