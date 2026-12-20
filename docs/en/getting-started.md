@@ -104,6 +104,7 @@ The script:
    - the deployment account with no sudo, used only as an SSH jump host;
    - a Proxmox API token for `access.deploy_api_user`;
    - the `tank` ZFS pool, or adds new drives to an existing pool;
+   - the `/tank` directories shared with the Cloud Storage VM over virtiofs;
    - optional Wake-on-LAN and Tailscale configuration.
 4. Collects the host state, pins the Proxmox SSH host key, and writes
    `config/secrets.enc.yaml` with the age recipient from `.sops.yaml`.

@@ -153,6 +153,11 @@ The setup script is the only place that creates or grows the pool. CI does not
 manage ZFS. Rerun `./prepare-proxmox.sh` from a machine that can reach the host
 after editing the drive list.
 
+The same script creates `/tank/immich`, `/tank/filebrowser`,
+`/tank/filebrowser/folder`, and `/tank/filebrowser/data` when
+`cloud_storage.storage.virtiofs_shares` is `true`. The Cloud Storage VM mounts
+them over virtiofs so application data lives on the ZFS pool, not the VM disk.
+
 ## Backups
 
 No backup job is implemented in this repository. Decide and document a backup

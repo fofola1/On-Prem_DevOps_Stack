@@ -176,6 +176,15 @@ EOF
 	done
 }
 
+read_config_bool() {
+	local key=$1
+	local default=$2
+	local value
+
+	value=$(sed -n "s/^[[:space:]]*${key}:[[:space:]]*\(true\|false\).*$/\1/p" "${infra_config_file}" | head -n 1)
+	printf '%s' "${value:-${default}}"
+}
+
 read_config_value() {
 	local key=$1
 	local default=$2
@@ -322,6 +331,7 @@ read -r -p "Continue? [y/N]: " config_continue_answer
 
 admin_keys_dir_relative=$(read_config_value admin_authorized_keys_dir config/ssh/admin)
 zfs_raid_level=$(read_config_value raid_level raidz1)
+virtiofs_shares=$(read_config_bool virtiofs_shares false)
 vm_ip=$(read_config_value ip "")
 admin_keys_dir=${script_directory}/${admin_keys_dir_relative}
 
@@ -487,6 +497,21 @@ if [[ ${#zfs_drives[@]} -gt 0 ]]; then
 		ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "$(printf '%q ' "${zfs_create_command[@]}")"
 		echo "ZFS pool 'tank' created."
 	fi
+fi
+
+if [[ "${virtiofs_shares}" == true ]]; then
+	# shellcheck disable=SC2029
+	ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" 'bash -s' <<'EOF' || die "Unable to prepare virtiofs share directories under /tank."
+set -euo pipefail
+[[ -d /tank ]] || {
+	echo "/tank does not exist. Configure proxmox.zfs.drives and rerun setup." >&2
+	exit 1
+}
+install -d -m 0755 /tank/immich
+install -d -m 0755 /tank/filebrowser /tank/filebrowser/folder /tank/filebrowser/data
+chown 1000:1000 /tank/filebrowser /tank/filebrowser/folder /tank/filebrowser/data
+EOF
+	echo "Prepared virtiofs share directories under /tank."
 fi
 
 proxmox_host_key_fingerprint=

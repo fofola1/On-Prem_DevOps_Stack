@@ -27,7 +27,8 @@ script.
 Immich waits for Valkey and PostgreSQL. Its database credentials are set in the
 Compose file for a self-contained homelab; change them in one place if you
 expose the stack beyond a trusted network. The application data is on
-`/tank/immich`, which is either the VM disk or a virtiofs mount from Proxmox.
+`/tank/immich`, a virtiofs mount from the Proxmox ZFS pool unless
+`storage.virtiofs_shares` is disabled.
 
 FileBrowser runs as UID/GID `1000`. The Ansible playbook creates
 `/tank/filebrowser/data/config.yaml` if it is missing and sets ownership on the

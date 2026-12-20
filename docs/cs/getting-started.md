@@ -108,6 +108,7 @@ Skript:
    - účet pro nasazení bez sudo, používaný pouze jako SSH jump host;
    - Proxmox API token pro `access.deploy_api_user`;
    - ZFS pool `tank`, případně přidá nové disky do existujícího poolu;
+   - adresáře pod `/tank` sdílené s Cloud Storage VM přes virtiofs;
    - volitelnou konfiguraci Wake-on-LAN a Tailscale.
 4. Posbírá stav hostitele, připne SSH klíč Proxmox hostitele a zapíše
    `config/secrets.enc.yaml` s příjemcem age z `.sops.yaml`.

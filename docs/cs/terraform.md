@@ -52,8 +52,9 @@ který exportuje akce `load-secrets`. Formát je
 | --- | --- |
 | `proxmox_virtual_environment_download_file.cloud_template_image` | Stáhne a ověří vybraný cloudový obraz na Proxmox nodu. |
 | `proxmox_virtual_environment_vm.template` | Vytvoří znovupoužitelnou spravovanou šablonu z obrazu. |
+| `proxmox_virtual_environment_hardware_mapping_dir.virtiofs` | Vytvoří adresářová mapování `immich` a `filebrowser` na Proxmox nodu, když je `cloud_storage.storage.virtiofs_shares` `true`. |
 | `terraform_data.cloud_storage_rebootstrap` | Vynutí jedno nahrazení Cloud Storage VM, aby cloud-init proběhl znovu. |
-| `proxmox_virtual_environment_vm.cloud_storage` | Naklonuje spravovanou šablonu a nakonfiguruje úložiště Immich/FileBrowser. |
+| `proxmox_virtual_environment_vm.cloud_storage` | Naklonuje spravovanou šablonu a připojí virtiofs sdílené složky pro úložiště Immich/FileBrowser. |
 | `proxmox_virtual_environment_vm.playground` | Naklonuje existující Debian šablonu podle `playground.template_vm_id`. |
 | `proxmox_virtual_environment_vm.dns` | Naklonuje spravovanou Alpine šablonu pro AdGuard a Traefik. |
 | `proxmox_virtual_environment_download_file.lxc_template` | Stáhne Debian 12 LXC šablonu. |
@@ -81,6 +82,11 @@ ověřování heslem.
 `terraform_data.cloud_storage_rebootstrap` je jednorázový spouštěč nahrazení.
 Změna jeho hodnoty `input` znovu vytvoří Cloud Storage VM. Odstraňte ho nebo
 změňte jen tehdy, když opravdu chcete rebuild.
+
+Když je `cloud_storage.storage.virtiofs_shares` `true`, Terraform vytvoří
+adresářová mapování `immich` a `filebrowser` na Proxmox nodu a přidá obě jako
+zařízení `virtiofs` na VM. `./prepare-proxmox.sh` vytváří adresáře pod `/tank` a
+přiděluje API uživateli oprávnění `Mapping`; Terraform je nevytváří.
 
 ### Playground VM
 

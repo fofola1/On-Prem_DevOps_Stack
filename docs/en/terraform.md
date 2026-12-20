@@ -50,8 +50,9 @@ configuration cannot reference a data source. It comes from
 | --- | --- |
 | `proxmox_virtual_environment_download_file.cloud_template_image` | Downloads and verifies the selected cloud image on the Proxmox node. |
 | `proxmox_virtual_environment_vm.template` | Creates the reusable managed template from the image. |
+| `proxmox_virtual_environment_hardware_mapping_dir.virtiofs` | Creates the `immich` and `filebrowser` directory mappings on the Proxmox node when `cloud_storage.storage.virtiofs_shares` is `true`. |
 | `terraform_data.cloud_storage_rebootstrap` | Forces one replacement of the Cloud Storage VM so cloud-init runs again. |
-| `proxmox_virtual_environment_vm.cloud_storage` | Clones the managed template and configures Immich/FileBrowser storage. |
+| `proxmox_virtual_environment_vm.cloud_storage` | Clones the managed template and attaches the virtiofs shares for Immich/FileBrowser storage. |
 | `proxmox_virtual_environment_vm.playground` | Clones an existing Debian template by `playground.template_vm_id`. |
 | `proxmox_virtual_environment_vm.dns` | Clones the managed Alpine template for AdGuard and Traefik. |
 | `proxmox_virtual_environment_download_file.lxc_template` | Downloads the Debian 12 LXC template. |
@@ -80,6 +81,12 @@ disables password authentication once it takes over.
 `terraform_data.cloud_storage_rebootstrap` is a one-time replacement trigger.
 Changing its `input` value recreates the Cloud Storage VM. Remove or change it
 only when you intend a rebuild.
+
+When `cloud_storage.storage.virtiofs_shares` is `true`, Terraform creates the
+`immich` and `filebrowser` directory mappings on the Proxmox node and adds both
+as `virtiofs` devices on the VM. `./prepare-proxmox.sh` creates the `/tank`
+directories and grants the API user `Mapping` privileges; Terraform does not
+create them.
 
 ### Playground VM
 

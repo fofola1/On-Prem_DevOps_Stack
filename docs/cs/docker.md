@@ -30,7 +30,8 @@ spouští:
 Immich čeká na Valkey a PostgreSQL. Jeho databázové přihlašovací údaje jsou
 nastavené v Compose souboru pro samostatný homelab; pokud stack vystavíte mimo
 důvěryhodnou síť, změňte je na jednom místě. Data aplikace jsou na
-`/tank/immich`, což je buď disk VM, nebo virtiofs mount z Proxmoxu.
+`/tank/immich`, což je virtiofs mount z Proxmox ZFS poolu, pokud není
+`storage.virtiofs_shares` vypnuté.
 
 FileBrowser běží jako UID/GID `1000`. Ansible playbook vytvoří
 `/tank/filebrowser/data/config.yaml`, pokud chybí, a nastaví vlastnictví

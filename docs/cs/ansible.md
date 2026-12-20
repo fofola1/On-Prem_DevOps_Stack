@@ -58,7 +58,7 @@ ansible-inventory -i ansible/inventory/proxmox.yml --graph
 
 | Playbook | Skupina | Co dělá |
 | --- | --- | --- |
-| [`cloud-storage.yml`](../../ansible/cloud-storage.yml) | `cloud_storage_hosts` | Čeká na cloud-init, zapíše DNS, nainstaluje základní balíčky a Docker, vytvoří `admin` a `deployer`, uzamkne uživatele image, připraví `/tank/immich` a `/tank/filebrowser`, zpevní SSH, zkopíruje a spustí Cloud Storage stack. |
+| [`cloud-storage.yml`](../../ansible/cloud-storage.yml) | `cloud_storage_hosts` | Čeká na cloud-init, zapíše DNS, nainstaluje základní balíčky a Docker, vytvoří `admin` a `deployer`, uzamkne uživatele image, připojí `/tank/immich` a `/tank/filebrowser` přes virtiofs, připraví vnořené adresáře a konfiguraci FileBrowseru, zpevní SSH, zkopíruje a spustí Cloud Storage stack. |
 | [`dns.yml`](../../ansible/dns.yml) | `dns_hosts` | Stejné nastavení přístupu a Dockeru, vyrenderuje `AdGuardHome.yaml.j2` do `dns.data_path`, zapíše `.env` s právy `0600`, zkopíruje a spustí DNS stack. |
 | [`monitoring.yml`](../../ansible/monitoring.yml) | `monitoring_hosts` | Nainstaluje Debian balíčky, Docker a Compose v2 plugin, zapíše `.env`, zkopíruje a spustí monitoring stack. |
 | [`playground.yml`](../../ansible/playground.yml) | `playground_hosts` | Nainstaluje základní balíčky, Docker a Compose v2 plugin. Nenasazuje žádný stack. |
