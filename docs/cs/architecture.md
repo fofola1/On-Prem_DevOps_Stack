@@ -27,7 +27,7 @@ flowchart TB
     end
 
     Repo --> CI
-    Repo --> CD
+    CI -->|po úspěšném běhu na main| CD
     CD -->|Terraform| Proxmox
     CD -->|Ansible over SSH| Proxmox
     CD <--> State
@@ -95,8 +95,7 @@ sequenceDiagram
 
     Dev->>GH: push / pull request
     GH->>GH: CI validation
-    Dev->>GH: push to main or manual run
-    GH->>TF: plan
+    GH->>TF: plan (po CI na main nebo ručním spuštění)
     TF-->>GH: encrypted plan artifact
     GH->>TF: apply reviewed plan
     TF->>PX: create or update VMs / LXC
@@ -131,7 +130,7 @@ Ansible stacky kopíruje a sladuje. Viz [CI/CD](ci-cd.md).
 | `config/ssh/admin/` | Commitované veřejné klíče správce. |
 | `config/ssh/known_hosts` | Připnutý klíč Proxmox hostitele. |
 | `scripts/` | Pomocné skripty pro bootstrap, host klíče, report stavu a validaci. |
-| `prepare-proxmox.sh` | Interaktivní jednorázové nastavení hostitele. |
+| `prepare-proxmox.sh` | Interaktivní nastavení a opakování hostitele (root nebo admin přes SSH). |
 | `prepare-proxmox-remote.sh` | Nastavení na hostiteli spouštěné přes SSH. |
 | `docs/` | Dokumentace; angličtina v `docs/en/`, čeština v `docs/cs/`. |
 

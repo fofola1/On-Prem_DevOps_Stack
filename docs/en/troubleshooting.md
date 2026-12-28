@@ -20,7 +20,7 @@ know the host addresses from `config/infra.yaml`.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `Host key verification failed` or fingerprint mismatch | `config/ssh/known_hosts` does not match the encrypted fingerprint | After a legitimate key rotation, rerun `./prepare-proxmox.sh` and commit `config/ssh/known_hosts` and the encrypted fingerprint. |
-| Cannot SSH to the Proxmox host | Root SSH is disabled by design | Log in as `access.admin_user` with a committed key, or use the Proxmox console with the root password. |
+| Cannot SSH to the Proxmox host | Root SSH is disabled by design | Log in as `access.admin_user` with a committed key. For `./prepare-proxmox.sh` reruns use `admin@<host>`; use the Proxmox console with the root password if passwordless sudo is not configured yet. |
 | Cannot SSH to a VM | Deployment key not in `ssh-agent`, wrong user, or guest key missing | Use `ssh -vvv -J deployer@<proxmox-host> deployer@<guest-ip>`; add the deployment key to `ssh-agent`. |
 | Bootstrap user fails | Image default user differs from `bootstrap_user`, or passwordless `doas` is missing | Verify the image profile; check `cloud_storage.bootstrap_user` / `dns.bootstrap_user`. |
 | `Permission denied (publickey)` for `deployer` | Bootstrap did not run or its key was rotated without updating the host | Rerun `scripts/bootstrap-alpine-deploy.sh` through the CD workflow or locally. |

@@ -39,7 +39,7 @@ check-jsonschema --schemafile config/infra.schema.json config/infra.yaml
 | `node` | string | Název Proxmox nodu, jak je vidět v Proxmox UI (název nodu `pve`). |
 | `host` | string | Adresa používaná Terraformem a jako Ansible jump host. Obvykle to je Tailscale adresa nodu, aby k němu CI mělo přístup bez vystavení API. |
 | `zfs.raid_level` | enum | `raidz1`, `raidz2`, `mirror` nebo `none`. `none` vytvoří jednozařízový pool bez redundance. |
-| `zfs.drives` | list | Celá bloková zařízení jako `/dev/sdc`. Skript nastavení je smaže. Prázdný seznam data pool přeskočí. |
+| `zfs.drives` | list | Celá bloková zařízení jako `/dev/sdc`. Skript nastavení je při vytvoření poolu smaže; opakování přidá a smaže jen disky, které ještě nejsou v poolu. Prázdný seznam data pool přeskočí. |
 
 `zfs` je volitelné. Na serveru s jedním diskem, kde se Proxmox a data dělí o
 jeden disk, `zfs` odstraňte nebo nastavte `drives: []`.

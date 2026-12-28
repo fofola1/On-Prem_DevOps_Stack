@@ -11,7 +11,7 @@ SSH is key-only and split by role. Root is reserved for the Proxmox console.
 | Account | Where | Access |
 | --- | --- | --- |
 | `root` | Proxmox host and guests | Console/noVNC only. SSH root login is disabled. |
-| `access.admin_user` | Proxmox host and every guest | Human administrator. Keys from `config/ssh/admin/*.pub`, full sudo. |
+| `access.admin_user` | Proxmox host and every guest | Human administrator. Keys from `config/ssh/admin/*.pub`, full sudo (passwordless on the Proxmox host). |
 | `access.deploy_user` | Proxmox host | Automation. One key from `proxmox_deploy_ssh_key`, no sudo, TCP forwarding allowed for the jump host, no TTY. |
 | `access.deploy_user` | Alpine VMs and monitoring LXC | Automation. One key from `cloud_storage_deploy_ssh_key`, passwordless sudo and Docker group. |
 | `root` | Monitoring LXC | Automation root login with the deployment and administrator keys. |
@@ -41,6 +41,9 @@ The Proxmox host key is pinned in `config/ssh/known_hosts`; its SHA256
 fingerprint is encrypted in `config/secrets.enc.yaml`. CI installs the pinned
 entry before connecting. Guest host keys are ephemeral and discovered through
 the authenticated Proxmox jump host.
+
+After the first setup, rerun `./prepare-proxmox.sh` with `admin@<proxmox-host>`;
+root SSH is disabled by design.
 
 ## Secrets
 
@@ -144,6 +147,8 @@ The setup script creates a pool named `tank` from `proxmox.zfs.drives` and
 - `raidz1`, `raidz2`, `mirror`, or `none`.
 - The drives are listed in the confirmation prompt and checked on the host
   before anything is changed.
+- Creating the pool wipes the listed drives; growing it wipes only the added
+  drives, while existing members are left untouched.
 - Creation is idempotent: if `tank` exists, the script adds drives from the list
   that are not yet pool members with `zpool add -f tank <device>`.
 - Leave `drives` empty or remove `zfs` on a single-disk server where Proxmox and
@@ -183,8 +188,8 @@ storage's snapshot feature. Test a restore before relying on a backup.
 2. Make the change and run the validation commands in
    [Contributing](contributing.md#local-validation).
 3. Open a pull request against `dev` or `main`.
-4. After review and merge, push to `main` or run the CD workflow with
-   `force_deploy` from the desired branch.
+4. After review and merge to `main`, CD runs once CI succeeds; you can also run
+   the CD workflow with `force_deploy` from the desired branch.
 
 The pipeline runs Terraform plan, apply, and the Ansible deploy job. Only paths
 listed in the change filters trigger the corresponding stage; see

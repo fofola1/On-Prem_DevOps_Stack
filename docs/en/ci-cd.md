@@ -6,8 +6,8 @@ explains how they work. For the first run, see
 
 | Workflow | File | Trigger | Purpose |
 | --- | --- | --- | --- |
-| **CI - Validate** | `.github/workflows/ci.yml` | Push to `main`; pull request to `main` or `dev`. | Lint and validate every layer. |
-| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Push to `main`; manual `workflow_dispatch`. | Plan, apply, and deploy. |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push to `main`; pull request to `main` or `dev`. | Lint, validate, and preflight the Proxmox host on PRs to `main`. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Successful CI run on `main`; manual `workflow_dispatch`. | Plan, apply, and deploy. |
 
 Pinned tool versions are in [`.github/versions.env`](../../.github/versions.env).
 
@@ -23,14 +23,30 @@ CI runs independent jobs in parallel:
 | Ansible Lint | Runs [ansible-lint](https://ansible.readthedocs.io/projects/lint/) on `ansible/`. |
 | Docker Compose Validation | Runs `docker compose config --quiet` on every `compose.yml` and `docker-compose*.yml` under `docker/`. |
 | ShellCheck | Runs [`scripts/validate-layout.sh`](../../scripts/validate-layout.sh) and [shellcheck](https://www.shellcheck.net/) on the root scripts and `scripts/*.sh`. |
+| Proxmox Host Preflight | Only for same-repository PRs targeting `main`: decrypts secrets, connects to Tailscale, and runs `scripts/check-proxmox-host.sh` to verify the API token's `Mapping` privileges and, when `virtiofs_shares` is enabled, the `/tank` ZFS mount and host directories. |
 
-CI has read-only repository permissions. It does not need secrets and does not
-touch Proxmox.
+CI has read-only repository permissions. The lint jobs do not need secrets and
+do not touch Proxmox. The preflight job uses the same `SOPS_AGE_KEY`,
+Tailscale, and Proxmox credentials as CD; fork PRs skip it because repository
+secrets are not available to them.
 
 Run the same checks locally with the commands in
 [Contributing](contributing.md#local-validation).
 
 ## CD - Deploy to Proxmox
+
+Deployment is triggered by a successful `CI - Validate` run on `main` through
+the `workflow_run` event, so CD does not start in parallel with CI. Manual
+`workflow_dispatch` runs are still available.
+
+> [!IMPORTANT]
+> `workflow_run` is evaluated from the workflow file on the repository's
+> default branch (`dev`). Merge changes to `deploy.yml` into `dev` before
+> merging them into `main` for the trigger to take effect.
+>
+> To make the deeper PR check mandatory before merging into `main`, protect
+> `main` with a ruleset or branch protection rule that requires pull requests
+> and the `Proxmox Host Preflight` status check (plus the lint checks).
 
 ```mermaid
 flowchart LR
@@ -51,8 +67,10 @@ so you can add protection rules or required reviewers there.
 
 ### 1. Detect changes
 
-[`dorny/paths-filter`](https://github.com/dorny/paths-filter) compares the push
-against `github.event.before`. The filters are:
+[`dorny/paths-filter`](https://github.com/dorny/paths-filter) compares the
+deployed `main` commit with its first parent (the previous `main` revision for
+merge and squash commits), because `workflow_run` does not expose
+`github.event.before`. The filters are:
 
 | Output | Paths |
 | --- | --- |
@@ -140,8 +158,9 @@ secret list.
 3. Enable `force_deploy` if you want every stage to run.
 4. Start the run.
 
-A push to `main` also triggers the workflow. A push to `dev` does not; use the
-manual run from `dev`.
+A push to `main` triggers CI, and the deployment starts automatically after
+that CI run succeeds. A push to `dev` does not deploy; use the manual run from
+`dev`.
 
 ## Related
 

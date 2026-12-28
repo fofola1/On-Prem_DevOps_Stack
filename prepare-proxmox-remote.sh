@@ -12,7 +12,7 @@ deploy_public_key=$8
 admin_keys_b64=$9
 
 [[ "$(id -u)" -eq 0 ]] || {
-	echo "This script must connect as root so the SSH password is entered only once." >&2
+	echo "This script must run as root, either over root SSH or with sudo." >&2
 	exit 1
 }
 
@@ -92,6 +92,13 @@ ensure_linux_user "${admin_user}"
 ensure_linux_user "${deploy_user}"
 
 usermod --append --groups sudo "${admin_user}"
+# The admin account is key-only, so sudo must not ask for a password when the
+# setup is rerun after root SSH is disabled.
+sudoers_file=/etc/sudoers.d/90-onprem-admin
+printf '%s ALL=(ALL) NOPASSWD:ALL\n' "${admin_user}" > "${sudoers_file}.tmp"
+chmod 0440 "${sudoers_file}.tmp"
+visudo -cf "${sudoers_file}.tmp" >/dev/null
+mv -- "${sudoers_file}.tmp" "${sudoers_file}"
 # The deployment account must not be able to escalate on the host. The
 # privileged host work (ZFS pool, SDN ACL) runs during setup instead.
 gpasswd --delete "${deploy_user}" sudo >/dev/null 2>&1 || true

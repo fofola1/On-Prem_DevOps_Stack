@@ -25,7 +25,7 @@ flowchart TB
     end
 
     Repo --> CI
-    Repo --> CD
+    CI -->|after successful run on main| CD
     CD -->|Terraform| Proxmox
     CD -->|Ansible over SSH| Proxmox
     CD <--> State
@@ -94,8 +94,7 @@ sequenceDiagram
 
     Dev->>GH: push / pull request
     GH->>GH: CI validation
-    Dev->>GH: push to main or manual run
-    GH->>TF: plan
+    GH->>TF: plan (after CI on main or manual run)
     TF-->>GH: encrypted plan artifact
     GH->>TF: apply reviewed plan
     TF->>PX: create or update VMs / LXC
@@ -130,7 +129,7 @@ what copies and reconciles the stacks. See [CI/CD](ci-cd.md).
 | `config/ssh/admin/` | Committed administrator public keys. |
 | `config/ssh/known_hosts` | Pinned Proxmox host key. |
 | `scripts/` | Bootstrap, host-key, state-reporting, and validation helpers. |
-| `prepare-proxmox.sh` | Interactive one-time host setup. |
+| `prepare-proxmox.sh` | Interactive host setup and reruns (root or admin over SSH). |
 | `prepare-proxmox-remote.sh` | Host-side setup executed over SSH. |
 | `docs/` | Documentation; English under `docs/en/`. |
 

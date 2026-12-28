@@ -16,7 +16,8 @@ Jak komponenty a vrstvy zapadají dohromady, popisuje
 ### Účty a síť
 
 - [Proxmox VE](https://www.proxmox.com/en/proxmox-virtual-environment/overview)
-  hostitele dostupného přes SSH jako `root` (heslem nebo existujícím klíčem).
+  hostitele dostupného přes SSH jako `root` pro první nastavení (heslem nebo
+  existujícím klíčem). Další opakování používají přes SSH účet správce.
 - Účet [Tailscale](https://tailscale.com/) s OAuth klientem, který umí vytvořit
   nody s tagem `tag:proxmox-ci`.
 - GitHub repozitář s povolenými Actions.
@@ -103,7 +104,8 @@ Skript:
    že odpovídá příjemci v `.sops.yaml`.
 2. Vyzve vás ke kontrole `config/infra.yaml` a `report-proxmox-state.conf` a pak
    vypíše ZFS disky, které se použijí.
-3. Připojí se k Proxmoxu jako `root` a vytvoří:
+3. Připojí se k Proxmoxu jako `root` (nebo při opakování jako správce s
+   bezheslovým sudo) a vytvoří:
    - účet správce s klíči z `config/ssh/admin/`;
    - účet pro nasazení bez sudo, používaný pouze jako SSH jump host;
    - Proxmox API token pro `access.deploy_api_user`;
@@ -114,7 +116,8 @@ Skript:
    `config/secrets.enc.yaml` s příjemcem age z `.sops.yaml`.
 5. Nabídne nahrání soukromého age klíče jako GitHub tajemství `SOPS_AGE_KEY`.
 6. Ověří přihlášení pro nasazení a pak na hostiteli vypne SSH pro roota a
-   ověřování heslem.
+   ověřování heslem. Správce dostane bezheslové sudo, aby další opakování mohlo
+   použít `<admin>@<host>` bez root SSH.
 
 Zálohujte age klíč. Bez něj je nutné znovu zašifrovat každý SOPS soubor.
 
@@ -132,8 +135,8 @@ nebo pushněte větev a workflow spusťte ručně.
 
 ## 5. Spuštění prvního nasazení
 
-CD workflow se spouští při každém pushi do `main`, nebo ručně přes **Actions →
-CD - Deploy to Proxmox → Run workflow**. Vyberte větev a zapněte
+CD workflow se spustí automaticky po úspěšném CI běhu na `main`, nebo ručně přes
+**Actions → CD - Deploy to Proxmox → Run workflow**. Vyberte větev a zapněte
 `force_deploy`, aby se spustily všechny fáze i tehdy, když detekce změn nic
 nenajde.
 
