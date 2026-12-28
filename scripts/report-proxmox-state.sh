@@ -297,10 +297,14 @@ mkdir -p "${repository_root}/config/ssh"
 temporary_known_hosts_file=$(mktemp "${repository_root}/config/ssh/.known_hosts.XXXXXX")
 temporary_candidate_file=$(mktemp)
 while IFS= read -r host_key; do
+	[[ "${host_key}" == \#* ]] && continue
 	read -r _ key_type key_data _ <<< "${host_key}"
 	[[ -n "${key_type:-}" && -n "${key_data:-}" ]] || continue
 	printf '%s %s %s\n' "${configured_host}" "${key_type}" "${key_data}" > "${temporary_candidate_file}"
-	key_fingerprint=$(ssh-keygen -lf "${temporary_candidate_file}" 2>/dev/null | awk '{print $2}')
+	if ! key_fingerprint=$(ssh-keygen -lf "${temporary_candidate_file}" 2>/dev/null | awk '{print $2}'); then
+		continue
+	fi
+	[[ -n "${key_fingerprint}" ]] || continue
 	if [[ "${key_fingerprint}" == "${PROXMOX_HOST_KEY_FINGERPRINT}" ]]; then
 		cat "${temporary_candidate_file}" >> "${temporary_known_hosts_file}"
 	fi
