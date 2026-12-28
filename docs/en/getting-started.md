@@ -128,9 +128,10 @@ start the workflow manually.
 
 ## 5. Trigger the first deployment
 
-The CD workflow runs on every push to `main`, or manually from **Actions → CD -
-Deploy to Proxmox → Run workflow**. Select the branch and enable `force_deploy`
-so every stage runs even when change detection finds nothing.
+The CD workflow starts automatically after a successful CI run on `main`, or
+manually from **Actions → CD - Deploy to Proxmox → Run workflow**. Select the
+branch and enable `force_deploy` so every stage runs even when change detection
+finds nothing.
 
 The first run:
 

@@ -8,8 +8,8 @@ vysvětluje, jak fungují. Pro první běh viz
 
 | Workflow | Soubor | Spouštěč | Účel |
 | --- | --- | --- | --- |
-| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; pull request do `main` nebo `dev`. | Lint a validace všech vrstev. |
-| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Push do `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; pull request do `main` nebo `dev`. | Lint, validace a preflight Proxmox hostitele u PR do `main`. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Úspěšný CI běh na `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
 
 Připnuté verze nástrojů jsou v [`.github/versions.env`](../../.github/versions.env).
 
@@ -25,14 +25,30 @@ CI spouští nezávislé joby paralelně:
 | Ansible Lint | Spouští [ansible-lint](https://ansible.readthedocs.io/projects/lint/) na `ansible/`. |
 | Docker Compose Validation | Spouští `docker compose config --quiet` na každém `compose.yml` a `docker-compose*.yml` v `docker/`. |
 | ShellCheck | Spouští [`scripts/validate-layout.sh`](../../scripts/validate-layout.sh) a [shellcheck](https://www.shellcheck.net/) na skriptech v kořeni a `scripts/*.sh`. |
+| Proxmox Host Preflight | Jen pro same-repository PR do `main`: dešifruje tajné hodnoty, připojí Tailscale a spustí `scripts/check-proxmox-host.sh`, který ověří `Mapping` oprávnění API tokenu a při zapnutém `virtiofs_shares` také ZFS mount `/tank` a adresáře na hostiteli. |
 
-CI má oprávnění k repozitáři jen pro čtení. Nepotřebuje tajné hodnoty a
-nedotýká se Proxmoxu.
+CI má oprávnění k repozitáři jen pro čtení. Lint joby nepotřebují tajné hodnoty
+a nedotýkají se Proxmoxu. Preflight job používá stejný `SOPS_AGE_KEY`,
+Tailscale a Proxmox přihlašovací údaje jako CD; PR z forků ho přeskočí, protože
+nemají přístup k tajným hodnotám repozitáře.
 
 Stejné kontroly spustíte lokálně příkazy v
 [Přispívání](contributing.md#lokální-validace).
 
 ## CD - Deploy to Proxmox
+
+Nasazení se spouští až po úspěšném běhu `CI - Validate` na `main` přes událost
+`workflow_run`, takže CD neběží paralelně s CI. Ruční `workflow_dispatch` je
+stále dostupné.
+
+> [!IMPORTANT]
+> `workflow_run` se vyhodnocuje podle souboru workflow na výchozí větvi
+> repozitáře (`dev`). Než změny `deploy.yml` sloučíte do `main`, musí být ve
+> `dev`, aby se spouštěč aktivoval.
+>
+> Aby byl hlubší PR check povinný před sloučením do `main`, ochraňte `main`
+> pravidly nebo branch protection s povinným pull requestem a status checkem
+> `Proxmox Host Preflight` (spolu s lint checky).
 
 ```mermaid
 flowchart LR
@@ -53,7 +69,9 @@ můžete přidat pravidla ochrany nebo povinné schvalovatele.
 
 ### 1. Detekce změn
 
-[`dorny/paths-filter`](https://github.com/dorny/paths-filter) porovnává push s
+[`dorny/paths-filter`](https://github.com/dorny/paths-filter) porovnává
+nasazený commit na `main` s jeho prvním rodičem (předchozí revize `main` u
+merge a squash commitů), protože `workflow_run` neobsahuje
 `github.event.before`. Filtry jsou:
 
 | Výstup | Cesty |
@@ -141,8 +159,8 @@ tajných hodnot viz [Konfigurace](configuration.md#github-tajné-hodnoty-a-prom�
 3. Zapněte `force_deploy`, pokud chcete spustit každou fázi.
 4. Spusťte běh.
 
-Workflow také spouští push do `main`. Push do `dev` ho nespouští; použijte
-ruční spuštění z `dev`.
+Push do `main` spustí CI a nasazení se spustí automaticky po úspěšném dokončení
+tohoto CI běhu. Push do `dev` nenasazuje; použijte ruční spuštění z `dev`.
 
 ## Související
 

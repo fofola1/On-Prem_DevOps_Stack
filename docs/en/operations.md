@@ -183,8 +183,8 @@ storage's snapshot feature. Test a restore before relying on a backup.
 2. Make the change and run the validation commands in
    [Contributing](contributing.md#local-validation).
 3. Open a pull request against `dev` or `main`.
-4. After review and merge, push to `main` or run the CD workflow with
-   `force_deploy` from the desired branch.
+4. After review and merge to `main`, CD runs once CI succeeds; you can also run
+   the CD workflow with `force_deploy` from the desired branch.
 
 The pipeline runs Terraform plan, apply, and the Ansible deploy job. Only paths
 listed in the change filters trigger the corresponding stage; see
