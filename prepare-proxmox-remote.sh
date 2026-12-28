@@ -120,13 +120,15 @@ install_authorized_keys "${deploy_user}" "${deploy_public_key}"
 pveum user add "${pve_api_user}@pve" -comment "GitHub Actions API" 2>/dev/null || true
 # query-url requires Sys.Modify in addition to the storage and VM privileges.
 # Keep this role scoped to the Terraform operations instead of granting Administrator.
-terraform_privileges='Sys.Audit Sys.Modify Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate VM.Audit VM.Allocate VM.Clone VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt SDN.Use'
+terraform_privileges='Sys.Audit Sys.Modify Datastore.Audit Datastore.AllocateSpace Datastore.AllocateTemplate VM.Audit VM.Allocate VM.Clone VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options VM.PowerMgmt SDN.Use Mapping.Audit Mapping.Modify Mapping.Use'
 pveum role add onprem-terraform --privs "${terraform_privileges}" 2>/dev/null || \
 	pveum role modify onprem-terraform --privs "${terraform_privileges}"
 pveum acl modify / -user "${pve_api_user}@pve" -role onprem-terraform
 pveum acl modify /sdn -user "${pve_api_user}@pve" -role onprem-terraform
 # SDN.Use checks the concrete SDN zone/vnet path during VM creation.
 pveum acl modify /sdn/zones/localnetwork/vmbr0 -user "${pve_api_user}@pve" -role onprem-terraform
+# Directory mappings live under /mapping/dir/<id>; propagation covers the IDs.
+pveum acl modify /mapping/dir -user "${pve_api_user}@pve" -role onprem-terraform
 pveum user token remove "${pve_api_user}@pve" deploy 2>/dev/null || true
 token_output=$(pveum user token add "${pve_api_user}@pve" deploy --privsep 0 --output-format json)
 token_secret=$(printf '%s' "${token_output}" | sed -n 's/.*"value"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')

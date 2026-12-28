@@ -55,6 +55,12 @@ locals {
   deploy_user        = local.cfg.access.deploy_user
   bootstrap_user     = local.cfg.cloud_storage.bootstrap_user
 
+  virtiofs_shares_enabled = try(local.cfg.cloud_storage.storage.virtiofs_shares, false)
+  virtiofs_shares = [
+    { mapping = "immich", path = "/tank/immich" },
+    { mapping = "filebrowser", path = "/tank/filebrowser" },
+  ]
+
   monitoring_id          = local.cfg.monitoring.id
   monitoring_name        = local.cfg.monitoring.name
   monitoring_datastore   = local.cfg.monitoring.datastore
@@ -137,6 +143,24 @@ resource "proxmox_virtual_environment_vm" "template" {
   }
 }
 
+# Directory mappings exposed to the Cloud Storage VM as virtiofs mounts. The
+# directories live on /tank, the mountpoint of the Proxmox ZFS pool.
+resource "proxmox_virtual_environment_hardware_mapping_dir" "virtiofs" {
+  for_each = local.virtiofs_shares_enabled ? {
+    for share in local.virtiofs_shares : share.mapping => share
+  } : {}
+
+  name    = each.key
+  comment = "Cloud Storage VM ${each.key} share"
+
+  map = [
+    {
+      node = local.proxmox_node
+      path = each.value.path
+    },
+  ]
+}
+
 # One-time re-bootstrap: cloud-init must run again to unlock the deploy account.
 resource "terraform_data" "cloud_storage_rebootstrap" {
   input = "2026-11-27-unlock-deploy-account"
@@ -173,6 +197,13 @@ resource "proxmox_virtual_environment_vm" "cloud_storage" {
 
   network_device {
     bridge = var.vm_network_bridge
+  }
+
+  dynamic "virtiofs" {
+    for_each = local.virtiofs_shares_enabled ? local.virtiofs_shares : []
+    content {
+      mapping = proxmox_virtual_environment_hardware_mapping_dir.virtiofs[virtiofs.value.mapping].id
+    }
   }
 
   initialization {

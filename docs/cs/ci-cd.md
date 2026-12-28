@@ -1,0 +1,152 @@
+# CI/CD
+
+**Jazyk / Language:** [English](../en/ci-cd.md) · Čeština
+
+Dva workflow GitHub Actions automatizují validaci a nasazení. Tato stránka
+vysvětluje, jak fungují. Pro první běh viz
+[Začínáme](getting-started.md#5-spuštění-prvního-nasazení).
+
+| Workflow | Soubor | Spouštěč | Účel |
+| --- | --- | --- | --- |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; pull request do `main` nebo `dev`. | Lint a validace všech vrstev. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Push do `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
+
+Připnuté verze nástrojů jsou v [`.github/versions.env`](../../.github/versions.env).
+
+## CI - Validate
+
+CI spouští nezávislé joby paralelně:
+
+| Job | Co kontroluje |
+| --- | --- |
+| Terraform Lint & Validate | `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`. |
+| Infra Config Schema | Validuje `config/infra.yaml` proti `config/infra.schema.json` pomocí [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema). |
+| Workflow Lint | Lintuje workflow pomocí [actionlint](https://github.com/rhysd/actionlint). |
+| Ansible Lint | Spouští [ansible-lint](https://ansible.readthedocs.io/projects/lint/) na `ansible/`. |
+| Docker Compose Validation | Spouští `docker compose config --quiet` na každém `compose.yml` a `docker-compose*.yml` v `docker/`. |
+| ShellCheck | Spouští [`scripts/validate-layout.sh`](../../scripts/validate-layout.sh) a [shellcheck](https://www.shellcheck.net/) na skriptech v kořeni a `scripts/*.sh`. |
+
+CI má oprávnění k repozitáři jen pro čtení. Nepotřebuje tajné hodnoty a
+nedotýká se Proxmoxu.
+
+Stejné kontroly spustíte lokálně příkazy v
+[Přispívání](contributing.md#lokální-validace).
+
+## CD - Deploy to Proxmox
+
+```mermaid
+flowchart LR
+    A["detect-changes"] --> B["1. Terraform Plan"]
+    B --> C["2. Terraform Apply"]
+    C --> D["3. Deploy workloads with Ansible"]
+    A -.->|beze změny Terraformu| D
+```
+
+### Vstupy
+
+| Vstup | Povinný | Význam |
+| --- | --- | --- |
+| `force_deploy` | ano, výchozí `false` | Spustí každou fázi i tehdy, když detekce změn nenajde žádné odpovídající soubory. |
+
+Workflow používá GitHub prostředí `prod` pro apply a deploy joby, takže zde
+můžete přidat pravidla ochrany nebo povinné schvalovatele.
+
+### 1. Detekce změn
+
+[`dorny/paths-filter`](https://github.com/dorny/paths-filter) porovnává push s
+`github.event.before`. Filtry jsou:
+
+| Výstup | Cesty |
+| --- | --- |
+| `terraform` | `terraform/**`, `config/**`, `report-proxmox-state.conf`, `.github/versions.env`, skripty nastavení a skripty pro report stavu. |
+| `ansible` | `ansible/**`, `config/**`, `.github/actions/**`, bootstrap a host-key skripty, `docker/monitoring/**`. |
+| `docker` | `docker/**`. |
+
+`force_deploy` zkratuje výsledek filtru. Když přidáte hostitele nebo nový
+adresář v kořeni, přidejte jeho cesty sem; viz
+[Přidání VM nebo LXC](add-host.md#6-zapojení-hostitele-do-cd-workflow).
+
+### 2. Terraform plán
+
+Spouští se, když je `terraform` true nebo je zapnutý `force_deploy`.
+
+1. `load-secrets` dešifruje `config/secrets.enc.yaml`, exportuje R2 a Proxmox
+   přihlašovací údaje, zapíše SSH klíče a spustí `ssh-agent`.
+2. `connect-proxmox` se připojí k Tailscale s tagem `tag:proxmox-ci`, nainstaluje
+   připnutý host klíč a ověří SSH přístup.
+3. V `terraform/` se spustí `terraform init -backend-config=backend.hcl` a
+   `terraform plan -out=tfplan`.
+4. Plán se zašifruje přes `sops --input-type binary` pro příjemce age v
+   `.sops.yaml`. Nešifrovaný plán se smaže.
+5. `terraform/tfplan.enc` se nahraje jako artefakt `terraform-plan` s retencí
+   jeden den.
+
+### 3. Terraform apply
+
+Spouští se po úspěšném plánu. Stáhne artefakt, dešifruje ho pomocí
+`SOPS_AGE_KEY`, inicializuje stejný backend a spustí
+`terraform apply -auto-approve tfplan`. Nikdy neplánuje znovu, takže se aplikuje
+zkontrolovaný plán. Job používá prostředí `prod`.
+
+### 4. Nasazení workloadů pomocí Ansible
+
+Deploy job se spustí, když:
+
+- apply job uspěl, nebo byl Terraform přeskočen, protože se nezměnilo nic
+  relevantního; a
+- je true alespoň jeden z `ansible`, `docker`, `terraform` nebo `force_deploy`.
+
+Z `config/infra.yaml` zjistí adresy hostitelů a poté v tomto pořadí spustí:
+
+1. `scripts/bootstrap-alpine-deploy.sh` pro Cloud Storage VM.
+2. `wait_for_connection` a `ansible/cloud-storage.yml`.
+3. `scripts/wait-for-proxmox-guest-key.sh`, `wait_for_connection` a
+   `ansible/monitoring.yml` pro monitoring LXC.
+4. Stejnou sekvenci pro playground VM a `ansible/playground.yml`.
+5. Bootstrap, kontrolu připojení a `ansible/dns.yml` pro DNS VM.
+
+Všechny příkazy Ansible používají Proxmox hostitele jako SSH jump host:
+
+```bash
+--ssh-common-args="-o ProxyJump=${PROXMOX_DEPLOY_USER}@${PROXMOX_HOST}"
+```
+
+Bootstrap skript vytvoří účet pro nasazení na Alpine VM z výchozího uživatele
+obrazu. Debian guesti už mají použitelný cloud-init účet (`root` pro LXC,
+`debian` pro playground VM).
+
+## Složené akce
+
+| Akce | Účel |
+| --- | --- |
+| `.github/actions/load-secrets` | Nainstaluje `yq` a `sops`, dešifruje soubor tajných hodnot, zamaskuje hodnoty, exportuje proměnné prostředí, zapíše SSH klíče a spustí `ssh-agent`. |
+| `.github/actions/connect-proxmox` | Připojí Tailscale, nainstaluje připnutý host klíč a ověří přihlášení pro nasazení přes SSH. |
+| `.github/actions/setup-ansible` | Nainstaluje připnuté verze Pythonu, Ansible, `ansible-lint`, `passlib` a `bcrypt` s pip cache. |
+
+## Tajné hodnoty v pipeline
+
+| Fáze | Jak čte přihlašovací údaje |
+| --- | --- |
+| Terraform | Data source `carlpett/sops` plus proměnné prostředí exportované z `load-secrets` (`PROXMOX_VE_API_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). |
+| Ansible | Lookup `community.sops.sops` v každém playbooku. |
+| DNS stack | Ansible vyrenderuje `.env` s právy `0600` na VM s Cloudflare tokenem a ACME e-mailem. |
+
+Žádný přihlašovací údaj se nekopíruje do souboru workflow. Kompletní seznam
+tajných hodnot viz [Konfigurace](configuration.md#github-tajné-hodnoty-a-proměnné).
+
+## Ruční nasazení
+
+1. Otevřete **Actions → CD - Deploy to Proxmox → Run workflow**.
+2. Vyberte větev (pro každodenní práci obvykle `dev`).
+3. Zapněte `force_deploy`, pokud chcete spustit každou fázi.
+4. Spusťte běh.
+
+Workflow také spouští push do `main`. Push do `dev` ho nespouští; použijte
+ruční spuštění z `dev`.
+
+## Související
+
+- [Terraform](terraform.md) pro prostředky, které se plánují.
+- [Ansible](ansible.md) pro playbooky, které se spouštějí.
+- [Provoz](operations.md) pro state a tajné hodnoty.
+- [Odstraňování problémů](troubleshooting.md) pro neúspěšné běhy.
