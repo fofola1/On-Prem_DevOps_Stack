@@ -187,11 +187,18 @@
         group: "{{ access.deploy_user }}"
         mode: "0755"
 
+    - name: Check whether the virtiofs kernel module is loaded
+      ansible.builtin.stat:
+        path: /sys/module/virtiofs
+      register: virtiofs_module
+
     - name: Ensure the virtiofs kernel module is loaded
       ansible.builtin.command:
         cmd: modprobe virtiofs
       changed_when: false
-      when: cloud_storage.storage.virtiofs_shares | default(false)
+      when:
+        - cloud_storage.storage.virtiofs_shares | default(false)
+        - not virtiofs_module.stat.exists
 
     - name: Load the virtiofs kernel module at boot
       ansible.builtin.copy:
