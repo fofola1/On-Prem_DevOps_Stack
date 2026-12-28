@@ -22,7 +22,7 @@ znáte adresy hostitelů z `config/infra.yaml`.
 | Příznak | Příčina | Oprava |
 | --- | --- | --- |
 | `Host key verification failed` nebo nesouhlas fingerprintu | `config/ssh/known_hosts` neodpovídá šifrovanému fingerprintu | Po legitimní rotaci klíče znovu spusťte `./prepare-proxmox.sh` a commitněte `config/ssh/known_hosts` i šifrovaný fingerprint. |
-| Nelze se připojit SSH k Proxmox hostiteli | Root SSH je záměrně vypnuté | Přihlaste se jako `access.admin_user` s commitovaným klíčem, nebo použijte Proxmox konzoli s heslem roota. |
+| Nelze se připojit SSH k Proxmox hostiteli | Root SSH je záměrně vypnuté | Přihlaste se jako `access.admin_user` s commitovaným klíčem. Při opakování `./prepare-proxmox.sh` použijte `admin@<host>`; pokud ještě není nastavené bezheslové sudo, použijte Proxmox konzoli s heslem roota. |
 | Nelze se připojit SSH k VM | Klíč pro nasazení není v `ssh-agent`, špatný uživatel nebo chybí host klíč guesta | Použijte `ssh -vvv -J deployer@<proxmox-host> deployer@<guest-ip>`; přidejte klíč pro nasazení do `ssh-agent`. |
 | Bootstrap uživatel selže | Výchozí uživatel image se liší od `bootstrap_user` nebo chybí `doas` bez hesla | Ověřte profil image; zkontrolujte `cloud_storage.bootstrap_user` / `dns.bootstrap_user`. |
 | `Permission denied (publickey)` pro `deployer` | Bootstrap neproběhl nebo byl klíč otočen bez aktualizace hostitele | Znovu spusťte `scripts/bootstrap-alpine-deploy.sh` přes CD workflow nebo lokálně. |

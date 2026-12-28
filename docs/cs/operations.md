@@ -14,7 +14,7 @@ SSH je jen na klíč a rozdělené podle rolí. Root je vyhrazený pro Proxmox k
 | Účet | Kde | Přístup |
 | --- | --- | --- |
 | `root` | Proxmox hostitel a guesti | Jen konzole/noVNC. SSH přihlášení roota je vypnuté. |
-| `access.admin_user` | Proxmox hostitel a každý guest | Lidský správce. Klíče z `config/ssh/admin/*.pub`, plné sudo. |
+| `access.admin_user` | Proxmox hostitel a každý guest | Lidský správce. Klíče z `config/ssh/admin/*.pub`, plné sudo (na Proxmox hostiteli bez hesla). |
 | `access.deploy_user` | Proxmox hostitel | Automatizace. Jeden klíč z `proxmox_deploy_ssh_key`, bez sudo, povolené TCP forwarding pro jump host, bez TTY. |
 | `access.deploy_user` | Alpine VM a monitoring LXC | Automatizace. Jeden klíč z `cloud_storage_deploy_ssh_key`, sudo bez hesla a skupina Docker. |
 | `root` | Monitoring LXC | Automatizace root login s klíčem pro nasazení a klíči správců. |
@@ -44,6 +44,9 @@ Host klíč Proxmoxu je připnutý v `config/ssh/known_hosts`; jeho SHA256 finge
 je šifrovaný v `config/secrets.enc.yaml`. CI před připojením nainstaluje
 připnutý záznam. Host klíče guestů jsou efemérní a zjišťují se přes ověřený
 Proxmox jump host.
+
+Po prvním nastavení spouštějte `./prepare-proxmox.sh` s `admin@<proxmox-host>`;
+root SSH je záměrně vypnuté.
 
 ## Tajné hodnoty
 
@@ -147,6 +150,8 @@ Setup skript vytváří pool jménem `tank` z `proxmox.zfs.drives` a
 - `raidz1`, `raidz2`, `mirror` nebo `none`.
 - Disky jsou uvedené v potvrzovacím promptu a na hostiteli se zkontrolují, než se
   cokoli změní.
+- Vytvoření poolu smaže uvedené disky; zvětšení smaže jen přidávané disky,
+  stávající členy nechá nedotčené.
 - Vytvoření je idempotentní: pokud `tank` existuje, skript přidá disky ze seznamu,
   které ještě nejsou členy poolu, pomocí `zpool add -f tank <device>`.
 - Na serveru s jedním diskem, kde se Proxmox a data dělí o disk, nechte `drives`

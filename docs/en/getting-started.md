@@ -14,7 +14,8 @@ services. For how the components and layers fit together, see
 ### Accounts and network
 
 - A [Proxmox VE](https://www.proxmox.com/en/proxmox-virtual-environment/overview)
-  host reachable over SSH as `root` (password or an existing key).
+  host reachable over SSH as `root` for the first setup (password or an
+  existing key). Later reruns use the administrator account over SSH.
 - A [Tailscale](https://tailscale.com/) account with an OAuth client that can
   create nodes tagged `tag:proxmox-ci`.
 - A GitHub repository with Actions enabled.
@@ -99,7 +100,8 @@ The script:
    that it matches the recipient in `.sops.yaml`.
 2. Asks you to review `config/infra.yaml` and `report-proxmox-state.conf`, then
    shows the ZFS drives that will be used.
-3. Connects to Proxmox as `root` and creates:
+3. Connects to Proxmox as `root` (or as the administrator for reruns, using
+   passwordless sudo) and creates:
    - the administrator account with the keys from `config/ssh/admin/`;
    - the deployment account with no sudo, used only as an SSH jump host;
    - a Proxmox API token for `access.deploy_api_user`;
@@ -110,7 +112,8 @@ The script:
    `config/secrets.enc.yaml` with the age recipient from `.sops.yaml`.
 5. Offers to upload the age private key as the GitHub secret `SOPS_AGE_KEY`.
 6. Verifies the deployment login, then disables root SSH and password
-   authentication on the host.
+   authentication on the host. The administrator gets passwordless sudo so
+   future reruns can connect as `<admin>@<host>` without root SSH.
 
 Back up the age key. Without it, every SOPS file must be re-encrypted.
 

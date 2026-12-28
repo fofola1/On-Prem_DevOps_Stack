@@ -130,7 +130,7 @@ Ansible stacky kopíruje a sladuje. Viz [CI/CD](ci-cd.md).
 | `config/ssh/admin/` | Commitované veřejné klíče správce. |
 | `config/ssh/known_hosts` | Připnutý klíč Proxmox hostitele. |
 | `scripts/` | Pomocné skripty pro bootstrap, host klíče, report stavu a validaci. |
-| `prepare-proxmox.sh` | Interaktivní jednorázové nastavení hostitele. |
+| `prepare-proxmox.sh` | Interaktivní nastavení a opakování hostitele (root nebo admin přes SSH). |
 | `prepare-proxmox-remote.sh` | Nastavení na hostiteli spouštěné přes SSH. |
 | `docs/` | Dokumentace; angličtina v `docs/en/`, čeština v `docs/cs/`. |
 

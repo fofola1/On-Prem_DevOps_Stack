@@ -8,12 +8,12 @@
 # Values that describe the setup itself (node, addresses, users) live in
 # config/infra.yaml; this script only handles credentials and host keys.
 #
-# Usage: report-proxmox-state.sh [ssh://]root@host[:port]
+# Usage: report-proxmox-state.sh [ssh://][root|admin]@host[:port]
 set -euo pipefail
 
 connection=${1:-}
 if [[ -z "${connection}" ]]; then
-	read -r -p "SSH root connection: " connection
+	read -r -p "SSH connection: " connection
 fi
 
 ssh_target=${connection#ssh://}
@@ -22,10 +22,21 @@ if [[ "${connection}" == ssh://* && "${ssh_target}" =~ ^(.+):([0-9]+)$ ]]; then
 	ssh_target=${BASH_REMATCH[1]}
 	ssh_options=(-p "${BASH_REMATCH[2]}")
 fi
-ssh_root_options=("${ssh_options[@]}")
-# Reuse the root connection opened by prepare-proxmox.sh, if it is still alive.
+if [[ "${ssh_target}" == *@* ]]; then
+	ssh_user=${ssh_target%%@*}
+else
+	ssh_user=$(ssh "${ssh_options[@]}" -G "${ssh_target}" 2>/dev/null |
+		awk '$1 == "user" { print $2; exit }' || true)
+fi
+ssh_user=${ssh_user:-root}
+remote_sudo_prefix=
+if [[ "${ssh_user}" != root ]]; then
+	remote_sudo_prefix="sudo -n -- "
+fi
+ssh_privileged_options=("${ssh_options[@]}")
+# Reuse the connection opened by prepare-proxmox.sh, if it is still alive.
 if [[ -n "${PREPARE_SSH_CONTROL_PATH:-}" ]]; then
-	ssh_root_options+=(-o ControlMaster=auto -o "ControlPath=${PREPARE_SSH_CONTROL_PATH}" -o ControlPersist=3600)
+	ssh_privileged_options+=(-o ControlMaster=auto -o "ControlPath=${PREPARE_SSH_CONTROL_PATH}" -o ControlPersist=3600)
 fi
 
 script_directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -77,7 +88,13 @@ configured_recipient=$(sed -n 's/^[[:space:]]*-[[:space:]]*\(age1[a-z0-9]*\).*$/
 cloud_storage_image_datastore=$(sed -n 's/^[[:space:]]*image_datastore:[[:space:]]*"\([^"]*\)".*$/\1/p' "${infra_config_file}" | head -n 1)
 [[ -n "${cloud_storage_image_datastore}" ]] || die "Unable to read cloud_storage.image_datastore from ${infra_config_file}."
 
-remote_report=$(ssh "${ssh_root_options[@]}" "${ssh_target}" 'bash -s' <<'EOF'
+if [[ -n "${remote_sudo_prefix}" ]]; then
+	ssh "${ssh_privileged_options[@]}" "${ssh_target}" 'sudo -n true' >/dev/null 2>&1 || \
+		die "Passwordless sudo is required for ${ssh_user}@${ssh_target#*@}. Add '${ssh_user} ALL=(ALL) NOPASSWD:ALL' to /etc/sudoers.d/90-onprem-admin on the Proxmox console."
+fi
+
+# shellcheck disable=SC2029
+remote_report=$(ssh "${ssh_privileged_options[@]}" "${ssh_target}" "${remote_sudo_prefix}bash -s" <<'EOF'
 set -euo pipefail
 print_value() {
 	printf '%s\t%s\n' "$1" "$(printf '%s' "$2" | base64 -w0)"
@@ -280,10 +297,14 @@ mkdir -p "${repository_root}/config/ssh"
 temporary_known_hosts_file=$(mktemp "${repository_root}/config/ssh/.known_hosts.XXXXXX")
 temporary_candidate_file=$(mktemp)
 while IFS= read -r host_key; do
+	[[ "${host_key}" == \#* ]] && continue
 	read -r _ key_type key_data _ <<< "${host_key}"
 	[[ -n "${key_type:-}" && -n "${key_data:-}" ]] || continue
 	printf '%s %s %s\n' "${configured_host}" "${key_type}" "${key_data}" > "${temporary_candidate_file}"
-	key_fingerprint=$(ssh-keygen -lf "${temporary_candidate_file}" 2>/dev/null | awk '{print $2}')
+	if ! key_fingerprint=$(ssh-keygen -lf "${temporary_candidate_file}" 2>/dev/null | awk '{print $2}'); then
+		continue
+	fi
+	[[ -n "${key_fingerprint}" ]] || continue
 	if [[ "${key_fingerprint}" == "${PROXMOX_HOST_KEY_FINGERPRINT}" ]]; then
 		cat "${temporary_candidate_file}" >> "${temporary_known_hosts_file}"
 	fi
@@ -310,15 +331,15 @@ if ! ssh "${ssh_options[@]}" -i "${proxmox_deploy_key_file}" -o IdentitiesOnly=y
 fi
 echo "Verified the deployment key for ${PROXMOX_DEPLOY_USER} on ${ssh_host_only}."
 
-storage_query_command="pvesh get /storage/${cloud_storage_image_datastore} --output-format json"
+storage_query_command="${remote_sudo_prefix}pvesh get /storage/${cloud_storage_image_datastore} --output-format json"
 # shellcheck disable=SC2029
-image_content=$(ssh "${ssh_root_options[@]}" "${ssh_target}" "${storage_query_command}" |
+image_content=$(ssh "${ssh_privileged_options[@]}" "${ssh_target}" "${storage_query_command}" |
 	sed -n 's/.*"content"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 [[ -n "${image_content}" ]] || die "Unable to read content types for Proxmox storage ${cloud_storage_image_datastore}."
 if [[ ",${image_content}," != *,import,* ]]; then
-	storage_content_command="pvesm set ${cloud_storage_image_datastore} --content ${image_content},import"
+	storage_content_command="${remote_sudo_prefix}pvesm set ${cloud_storage_image_datastore} --content ${image_content},import"
 	# shellcheck disable=SC2029
-	ssh "${ssh_root_options[@]}" "${ssh_target}" "${storage_content_command}"
+	ssh "${ssh_privileged_options[@]}" "${ssh_target}" "${storage_content_command}"
 	echo "Enabled image import on storage ${cloud_storage_image_datastore}."
 fi
 
