@@ -186,8 +186,8 @@ funkci snapshotů úložiště. Než se na zálohu spolehnete, otestujte obnovu.
 2. Proveďte změnu a spusťte validační příkazy v
    [Přispívání](contributing.md#lokální-validace).
 3. Otevřete pull request proti `dev` nebo `main`.
-4. Po review a mergi pushněte do `main` nebo spusťte CD workflow s `force_deploy`
-   z požadované větve.
+4. Po review a mergi do `main` se CD spustí po úspěšném CI; můžete také spustit
+   CD workflow s `force_deploy` z požadované větve.
 
 Pipeline spouští Terraform plan, apply a Ansible deploy job. Jen cesty uvedené ve
 filtrech změn spustí odpovídající fázi; viz [CI/CD](ci-cd.md).

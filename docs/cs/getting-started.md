@@ -132,8 +132,8 @@ nebo pushněte větev a workflow spusťte ručně.
 
 ## 5. Spuštění prvního nasazení
 
-CD workflow se spouští při každém pushi do `main`, nebo ručně přes **Actions →
-CD - Deploy to Proxmox → Run workflow**. Vyberte větev a zapněte
+CD workflow se spustí automaticky po úspěšném CI běhu na `main`, nebo ručně přes
+**Actions → CD - Deploy to Proxmox → Run workflow**. Vyberte větev a zapněte
 `force_deploy`, aby se spustily všechny fáze i tehdy, když detekce změn nic
 nenajde.
 

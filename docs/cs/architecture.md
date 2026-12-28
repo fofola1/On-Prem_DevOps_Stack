@@ -27,7 +27,7 @@ flowchart TB
     end
 
     Repo --> CI
-    Repo --> CD
+    CI -->|po úspěšném běhu na main| CD
     CD -->|Terraform| Proxmox
     CD -->|Ansible over SSH| Proxmox
     CD <--> State
@@ -95,8 +95,7 @@ sequenceDiagram
 
     Dev->>GH: push / pull request
     GH->>GH: CI validation
-    Dev->>GH: push to main or manual run
-    GH->>TF: plan
+    GH->>TF: plan (po CI na main nebo ručním spuštění)
     TF-->>GH: encrypted plan artifact
     GH->>TF: apply reviewed plan
     TF->>PX: create or update VMs / LXC

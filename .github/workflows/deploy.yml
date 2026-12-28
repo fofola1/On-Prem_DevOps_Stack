@@ -11,7 +11,9 @@ on:
                 required: true
                 default: false
                 type: boolean
-    push:
+    workflow_run:
+        workflows: ["CI - Validate"]
+        types: [completed]
         branches: [main]
 
 concurrency:
@@ -23,7 +25,12 @@ jobs:
         name: "Detect Changes"
         timeout-minutes: 10
         runs-on: ubuntu-latest
+        if: >-
+            github.event_name == 'workflow_dispatch' ||
+            (github.event.workflow_run.event == 'push' &&
+             github.event.workflow_run.conclusion == 'success')
         outputs:
+            sha: ${{ steps.revision.outputs.sha }}
             terraform: ${{ steps.filter.outputs.terraform }}
             ansible: ${{ steps.filter.outputs.ansible }}
             docker: ${{ steps.filter.outputs.docker }}
@@ -33,14 +40,28 @@ jobs:
               uses: actions/checkout@v7.0.1
               with:
                   fetch-depth: 0
+                  ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+            - name: "Resolve deploy revision"
+              id: revision
+              run: |
+                  set -euo pipefail
+                  sha=$(git rev-parse HEAD)
+                  if git rev-parse --verify --quiet "${sha}^1" >/dev/null; then
+                      base=$(git rev-parse "${sha}^1")
+                  else
+                      base=$(git rev-list --max-parents=0 "${sha}" | head -n 1)
+                  fi
+                  echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+                  echo "base=${base}" >> "$GITHUB_OUTPUT"
             - name: "Check modified paths"
               uses: dorny/paths-filter@v4.0.3
               id: filter
               with:
-                  # The repository default branch is dev, so without an explicit
-                  # base the action diffs dev...main instead of this push.
-                  base: ${{ github.event.before }}
-                  ref: ${{ github.sha }}
+                  # workflow_run does not expose github.event.before; the first
+                  # parent of the deployed main commit is the previous main
+                  # revision for merge and squash commits.
+                  base: ${{ steps.revision.outputs.base }}
+                  ref: ${{ steps.revision.outputs.sha }}
                   filters: |
                       terraform:
                           - 'terraform/**'
@@ -73,6 +94,8 @@ jobs:
         steps:
             - name: "Checkout"
               uses: actions/checkout@v7.0.1
+              with:
+                  ref: ${{ needs.detect-changes.outputs.sha }}
             - name: "Load tool versions"
               id: versions
               run: |
@@ -137,6 +160,8 @@ jobs:
         steps:
             - name: "Checkout"
               uses: actions/checkout@v7.0.1
+              with:
+                  ref: ${{ needs.detect-changes.outputs.sha }}
             - name: "Load tool versions"
               id: versions
               run: |
@@ -187,6 +212,7 @@ jobs:
         environment: prod
         if: |
             always() &&
+            needs.detect-changes.result == 'success' &&
             (
                 needs.terraform-apply.result == 'success' ||
                 (
@@ -207,6 +233,8 @@ jobs:
         steps:
             - name: "Checkout"
               uses: actions/checkout@v7.0.1
+              with:
+                  ref: ${{ needs.detect-changes.outputs.sha }}
             - name: "Load tool versions"
               id: versions
               run: |
