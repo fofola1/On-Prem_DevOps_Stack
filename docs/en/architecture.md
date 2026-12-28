@@ -129,7 +129,7 @@ what copies and reconciles the stacks. See [CI/CD](ci-cd.md).
 | `config/ssh/admin/` | Committed administrator public keys. |
 | `config/ssh/known_hosts` | Pinned Proxmox host key. |
 | `scripts/` | Bootstrap, host-key, state-reporting, and validation helpers. |
-| `prepare-proxmox.sh` | Interactive one-time host setup. |
+| `prepare-proxmox.sh` | Interactive host setup and reruns (root or admin over SSH). |
 | `prepare-proxmox-remote.sh` | Host-side setup executed over SSH. |
 | `docs/` | Documentation; English under `docs/en/`. |
 

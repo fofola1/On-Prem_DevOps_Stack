@@ -79,6 +79,7 @@ parse_connection() {
 	SSH_TARGET=${connection#ssh://}
 	SSH_HOST=${SSH_TARGET#*@}
 	SSH_KNOWN_HOST=${SSH_HOST}
+	SSH_USER=
 	SSH_OPTIONS=()
 
 	[[ "${SSH_TARGET}" != -* ]] || die "SSH connection must not begin with an option."
@@ -90,6 +91,20 @@ parse_connection() {
 		SSH_HOST=${SSH_TARGET#*@}
 		SSH_KNOWN_HOST="[${SSH_HOST}]:${BASH_REMATCH[2]}"
 		SSH_OPTIONS=(-p "${BASH_REMATCH[2]}")
+	fi
+
+	if [[ "${SSH_TARGET}" == *@* ]]; then
+		SSH_USER=${SSH_TARGET%%@*}
+	else
+		SSH_USER=$(ssh "${SSH_OPTIONS[@]}" -G "${SSH_TARGET}" 2>/dev/null |
+			awk '$1 == "user" { print $2; exit }' || true)
+	fi
+	SSH_USER=${SSH_USER:-root}
+
+	if [[ "${SSH_USER}" == root ]]; then
+		remote_sudo_prefix=
+	else
+		remote_sudo_prefix="sudo -n -- "
 	fi
 }
 
@@ -289,7 +304,7 @@ infra_config_file=${script_directory}/config/infra.yaml
 report_config_file=${script_directory}/report-proxmox-state.conf
 ensure_sops_age_key
 
-connection=$(prompt_required "SSH root connection (root@host, ssh://root@host, or SSH config alias)")
+connection=$(prompt_required "SSH connection (root@host for first setup, admin@host for reruns, or user@SSH-alias)")
 parse_connection "${connection}"
 refresh_ssh_host_key
 
@@ -328,6 +343,11 @@ echo "The first value it reads is access.admin_authorized_keys_dir from ${infra_
 echo "Edit these files now if needed."
 read -r -p "Continue? [y/N]: " config_continue_answer
 [[ "${config_continue_answer}" =~ ^[Yy]$ ]] || die "Cancelled."
+
+if [[ "${SSH_USER}" != root ]]; then
+	ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" 'sudo -n true' >/dev/null 2>&1 || \
+		die "Passwordless sudo is not available for ${SSH_USER}@${SSH_HOST}. On the Proxmox console, add '${SSH_USER} ALL=(ALL) NOPASSWD:ALL' to /etc/sudoers.d/90-onprem-admin, or connect as root for the first setup."
+fi
 
 admin_keys_dir_relative=$(read_config_value admin_authorized_keys_dir config/ssh/admin)
 zfs_raid_level=$(read_config_value raid_level raidz1)
@@ -457,19 +477,21 @@ printf -v remote_args '%q ' \
 	"${deploy_user}" "${deploy_public_key}" "${admin_keys_b64}"
 # shellcheck disable=SC2029
 remote_output=$(ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" \
-	"bash -s -- ${remote_args}" < "${remote_script}")
+	"${remote_sudo_prefix}bash -s -- ${remote_args}" < "${remote_script}")
 printf '%s\n' "${remote_output}" | sed '/^Proxmox API token secret:/d'
 api_token_secret=$(printf '%s\n' "${remote_output}" | sed -n 's/^Proxmox API token secret: //p')
 [[ -n "${api_token_secret}" ]] || die "Remote setup did not return the Proxmox API token secret."
 
 if [[ ${#zfs_drives[@]} -gt 0 ]]; then
 	zpool_exists=false
-	if ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "zpool status tank >/dev/null 2>&1"; then
+	# shellcheck disable=SC2029
+	if ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}zpool status tank >/dev/null 2>&1"; then
 		zpool_exists=true
 	fi
 
 	if [[ "${zpool_exists}" == true ]]; then
-		zfs_pool_status=$(ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "zpool status tank 2>/dev/null" || true)
+		# shellcheck disable=SC2029
+		zfs_pool_status=$(ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}zpool status tank 2>/dev/null" || true)
 		zfs_pool_members=$(printf '%s\n' "${zfs_pool_status}" | awk '$1 ~ /^\/dev\// { print $1 }')
 		zfs_pending_drives=()
 		for zfs_drive in "${zfs_drives[@]}"; do
@@ -483,7 +505,7 @@ if [[ ${#zfs_drives[@]} -gt 0 ]]; then
 			echo "Adding drives to ZFS pool 'tank': ${zfs_pending_drives[*]}"
 			for zfs_drive in "${zfs_pending_drives[@]}"; do
 				# shellcheck disable=SC2029
-				ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "zpool add -f tank ${zfs_drive}"
+				ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}zpool add -f tank ${zfs_drive}"
 			done
 			echo "ZFS pool 'tank' grown."
 		fi
@@ -494,14 +516,14 @@ if [[ ${#zfs_drives[@]} -gt 0 ]]; then
 		zfs_create_command+=("${zfs_create_options[@]}")
 		zfs_create_command+=("${zfs_drives[@]}")
 		# shellcheck disable=SC2029
-		ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "$(printf '%q ' "${zfs_create_command[@]}")"
+		ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}$(printf '%q ' "${zfs_create_command[@]}")"
 		echo "ZFS pool 'tank' created."
 	fi
 fi
 
 if [[ "${virtiofs_shares}" == true ]]; then
 	# shellcheck disable=SC2029
-	ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" 'bash -s' <<'EOF' || die "Unable to prepare virtiofs share directories under /tank."
+	ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}bash -s" <<'EOF' || die "Unable to prepare virtiofs share directories under /tank."
 set -euo pipefail
 [[ -d /tank ]] || {
 	echo "/tank does not exist. Configure proxmox.zfs.drives and rerun setup." >&2
@@ -539,7 +561,7 @@ if [[ ! "${harden_answer}" =~ ^[Nn]$ ]]; then
 	[[ -n "${vm_ip}" ]] || die "cloud_storage.network.ip must be set in config/infra.yaml before hardening SSH."
 	# shellcheck disable=SC2029
 	ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" \
-		"bash -s -- $(printf '%q' "${admin_user}") $(printf '%q' "${deploy_user}") $(printf '%q' "${vm_ip}")" <<'EOF'
+		"${remote_sudo_prefix}bash -s -- $(printf '%q' "${admin_user}") $(printf '%q' "${deploy_user}") $(printf '%q' "${vm_ip}")" <<'EOF'
 set -euo pipefail
 admin_user=$1
 deploy_user=$2

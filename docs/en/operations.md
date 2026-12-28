@@ -11,7 +11,7 @@ SSH is key-only and split by role. Root is reserved for the Proxmox console.
 | Account | Where | Access |
 | --- | --- | --- |
 | `root` | Proxmox host and guests | Console/noVNC only. SSH root login is disabled. |
-| `access.admin_user` | Proxmox host and every guest | Human administrator. Keys from `config/ssh/admin/*.pub`, full sudo. |
+| `access.admin_user` | Proxmox host and every guest | Human administrator. Keys from `config/ssh/admin/*.pub`, full sudo (passwordless on the Proxmox host). |
 | `access.deploy_user` | Proxmox host | Automation. One key from `proxmox_deploy_ssh_key`, no sudo, TCP forwarding allowed for the jump host, no TTY. |
 | `access.deploy_user` | Alpine VMs and monitoring LXC | Automation. One key from `cloud_storage_deploy_ssh_key`, passwordless sudo and Docker group. |
 | `root` | Monitoring LXC | Automation root login with the deployment and administrator keys. |
@@ -41,6 +41,9 @@ The Proxmox host key is pinned in `config/ssh/known_hosts`; its SHA256
 fingerprint is encrypted in `config/secrets.enc.yaml`. CI installs the pinned
 entry before connecting. Guest host keys are ephemeral and discovered through
 the authenticated Proxmox jump host.
+
+After the first setup, rerun `./prepare-proxmox.sh` with `admin@<proxmox-host>`;
+root SSH is disabled by design.
 
 ## Secrets
 
