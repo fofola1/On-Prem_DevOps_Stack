@@ -429,7 +429,8 @@ if [[ ${#zfs_drives[@]} -gt 0 ]]; then
 	echo
 	echo "ZFS pool 'tank' (${zfs_raid_level}) from proxmox.zfs in ${infra_config_file}:"
 	printf '  %s\n' "${zfs_drives[@]}"
-	echo "Creating the pool wipes these drives; growing an existing pool wipes the added drives."
+	echo "If 'tank' does not exist, these drives will be wiped and used to create it."
+	echo "If 'tank' already exists, only drives not already in the pool are added and wiped; existing members are left untouched."
 	echo "Edit ${infra_config_file} now if this list is wrong."
 else
 	echo "No drives configured in proxmox.zfs.drives; the data pool will be skipped."

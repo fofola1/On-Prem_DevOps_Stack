@@ -37,7 +37,7 @@ The administrator and deployment users must be different.
 | `node` | string | Proxmox node name, as shown in the Proxmox UI (`pve` node name). |
 | `host` | string | Address used by Terraform and as the Ansible jump host. This is normally the node's Tailscale address so CI can reach it without exposing the API. |
 | `zfs.raid_level` | enum | `raidz1`, `raidz2`, `mirror`, or `none`. `none` creates a single-device pool without redundancy. |
-| `zfs.drives` | list | Whole block devices such as `/dev/sdc`. The setup script wipes them. Leave the list empty to skip the data pool. |
+| `zfs.drives` | list | Whole block devices such as `/dev/sdc`. The setup script wipes them to create the pool; reruns add and wipe only drives not already in the pool. Leave the list empty to skip the data pool. |
 
 `zfs` is optional. On a single-disk server where Proxmox and the data share a
 disk, remove `zfs` or set `drives: []`.

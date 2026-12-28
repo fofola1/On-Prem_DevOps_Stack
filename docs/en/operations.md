@@ -147,6 +147,8 @@ The setup script creates a pool named `tank` from `proxmox.zfs.drives` and
 - `raidz1`, `raidz2`, `mirror`, or `none`.
 - The drives are listed in the confirmation prompt and checked on the host
   before anything is changed.
+- Creating the pool wipes the listed drives; growing it wipes only the added
+  drives, while existing members are left untouched.
 - Creation is idempotent: if `tank` exists, the script adds drives from the list
   that are not yet pool members with `zpool add -f tank <device>`.
 - Leave `drives` empty or remove `zfs` on a single-disk server where Proxmox and

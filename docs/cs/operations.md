@@ -150,6 +150,8 @@ Setup skript vytváří pool jménem `tank` z `proxmox.zfs.drives` a
 - `raidz1`, `raidz2`, `mirror` nebo `none`.
 - Disky jsou uvedené v potvrzovacím promptu a na hostiteli se zkontrolují, než se
   cokoli změní.
+- Vytvoření poolu smaže uvedené disky; zvětšení smaže jen přidávané disky,
+  stávající členy nechá nedotčené.
 - Vytvoření je idempotentní: pokud `tank` existuje, skript přidá disky ze seznamu,
   které ještě nejsou členy poolu, pomocí `zpool add -f tank <device>`.
 - Na serveru s jedním diskem, kde se Proxmox a data dělí o disk, nechte `drives`
