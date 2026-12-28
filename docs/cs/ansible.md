@@ -102,8 +102,11 @@ má `doas` bez hesla. Před spuštěním Ansible
    udělí sudo bez hesla;
 4. ověří, že uživatel pro nasazení může spustit `sudo -n true`.
 
-Ansible poté zamkne uživatele `alpine` a odstraní jeho klíče. Bootstrap je
-idempotentní: pokud je uživatel pro nasazení už použitelný, okamžitě skončí.
+Ansible poté zamkne uživatele `alpine` a odstraní jeho klíče, ale ponechá
+bootstrap uživatele povoleného v `sshd`, aby při rotaci klíče pro nasazení
+cloud-init mohl obnovit jeho klíč a bootstrap aktualizoval uživatele pro
+nasazení. Bootstrap je idempotentní: pokud je uživatel pro nasazení už
+použitelný, okamžitě skončí.
 
 ## Lokální spuštění Ansible
 

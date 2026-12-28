@@ -272,7 +272,9 @@
           KbdInteractiveAuthentication no
           PubkeyAuthentication yes
           AuthenticationMethods publickey
-          AllowUsers {{ access.admin_user }} {{ access.deploy_user }}
+          # Keep the bootstrap user allowed for deploy-key rotation: cloud-init
+          # restores its key, then Ansible locks it and removes the key again.
+          AllowUsers {{ access.admin_user }} {{ access.deploy_user }} {{ cloud_storage.bootstrap_user }}
       notify: Reload sshd
 
     - name: Ensure the SSH include directory is enabled
