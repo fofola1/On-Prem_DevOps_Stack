@@ -3,8 +3,8 @@
 **Jazyk / Language:** [English](README.md) · Čeština
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/fofola1/homelab_devops/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fofola1/homelab_devops/actions/workflows/ci.yml)
-[![CD](https://github.com/fofola1/homelab_devops/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/fofola1/homelab_devops/actions/workflows/deploy.yml)
+[![CI](https://github.com/fofola1/On-Prem_DevOps_Stack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fofola1/On-Prem_DevOps_Stack/actions/workflows/ci.yml)
+[![CD](https://github.com/fofola1/On-Prem_DevOps_Stack/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/fofola1/On-Prem_DevOps_Stack/actions/workflows/deploy.yml)
 [![Terraform](https://img.shields.io/badge/Terraform-1.13.3-7B42BC?logo=terraform&logoColor=white)](https://developer.hashicorp.com/terraform)
 [![Ansible](https://img.shields.io/badge/Ansible-10.7.0-EE0000?logo=ansible&logoColor=white)](https://docs.ansible.com/)
 [![Alpine Linux](https://img.shields.io/badge/Alpine_Linux-3.24-0D597F?logo=alpinelinux&logoColor=white)](https://alpinelinux.org/)
