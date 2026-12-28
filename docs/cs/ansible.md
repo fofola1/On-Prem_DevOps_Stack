@@ -86,7 +86,9 @@ Každý playbook má stejný tvar:
 Alpine playbooky instalují `docker` a `docker-cli-compose` pomocí `apk`. Debian
 playbooky instalují `docker.io` pomocí `apt` a stahují Compose v2 CLI plugin do
 `/usr/local/lib/docker/cli-plugins/docker-compose`, protože Debian bookworm nemá
-balíček `docker-compose-v2`.
+balíček `docker-compose-v2`. Protože cloud-init při startu spouští `apk upgrade`,
+Alpine playbooky restartují VM, pokud chybí moduly běžícího kernelu, aby Docker
+nastartoval na aktualizovaném kernelu.
 
 ## Bootstrap na Alpine
 
