@@ -491,11 +491,26 @@ if [[ ${#zfs_drives[@]} -gt 0 ]]; then
 
 	if [[ "${zpool_exists}" == true ]]; then
 		# shellcheck disable=SC2029
-		zfs_pool_status=$(ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}zpool status tank 2>/dev/null" || true)
+		zfs_pool_status=$(ssh "${SSH_OPTIONS[@]}" "${SSH_TARGET}" "${remote_sudo_prefix}zpool status -P -L tank 2>/dev/null" || true)
 		zfs_pool_members=$(printf '%s\n' "${zfs_pool_status}" | awk '$1 ~ /^\/dev\// { print $1 }')
 		zfs_pending_drives=()
 		for zfs_drive in "${zfs_drives[@]}"; do
-			if ! printf '%s\n' "${zfs_pool_members}" | grep -qxF -- "${zfs_drive}"; then
+			drive_in_pool=false
+			while IFS= read -r zfs_pool_member; do
+				[[ -n "${zfs_pool_member}" ]] || continue
+				if [[ "${zfs_pool_member}" == "${zfs_drive}" ]]; then
+					drive_in_pool=true
+					break
+				fi
+				if [[ "${zfs_pool_member}" == "${zfs_drive}"* ]]; then
+					zfs_member_suffix=${zfs_pool_member#"${zfs_drive}"}
+					if [[ "${zfs_member_suffix}" =~ ^p?[0-9]+$ ]]; then
+						drive_in_pool=true
+						break
+					fi
+				fi
+			done <<< "${zfs_pool_members}"
+			if [[ "${drive_in_pool}" != true ]]; then
 				zfs_pending_drives+=("${zfs_drive}")
 			fi
 		done
