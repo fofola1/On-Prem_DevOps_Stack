@@ -39,8 +39,7 @@ container runs `prisma migrate deploy` before the server starts, so the database
 schema is applied automatically.
 
 Open the web UI and complete the first-run setup to create the administrator
-account. Uploads go to `/tank/immich` inside the container at
-`/usr/src/app/upload`.
+account. Uploads go to `/tank/immich` inside the container at `/data`.
 
 ### FileBrowser Quantum
 

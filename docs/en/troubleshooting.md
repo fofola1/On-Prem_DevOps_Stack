@@ -36,6 +36,7 @@ immediately. Ansible prints `cloud-init status --long` before package tasks.
 | --- | --- | --- |
 | Cloud-init reports `status: error` | Static network has no DNS or no route to the gateway | Check the Ansible job output; verify `cloud_storage.network.gateway` in `config/infra.yaml`. |
 | `Failed to update the package cache` or `apk` times out | VM cannot reach the gateway or listed resolvers | Check `ip route` and `/etc/resolv.conf`; Ansible rewrites resolvers to gateway plus `1.1.1.1`. Fix the gateway in `config/infra.yaml`. |
+| Docker fails with `Failed to initialize nft: Protocol not supported` or missing kernel modules | Cloud-init upgraded the kernel package but the VM still runs the old kernel | Rerun the playbook; it detects the missing `/lib/modules/<running-kernel>` and reboots the VM. |
 | Bootstrap `apk add sudo` fails after retries | No DNS/egress during bootstrap | Fix gateway/DNS; rerun the workflow. |
 | `Permission check failed (..., SDN.Use)` | Missing SDN ACL from setup | Rerun `./prepare-proxmox.sh` from a machine that can reach the host. |
 | `Permission check failed (..., Mapping.Use)` | Missing directory mapping privileges from setup | Rerun `./prepare-proxmox.sh` to update the API role and `/mapping/dir` ACL. |

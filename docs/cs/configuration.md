@@ -49,7 +49,7 @@ jeden disk, `zfs` odstraňte nebo nastavte `drives: []`.
 | Klíč | Typ | Účel |
 | --- | --- | --- |
 | `template` | string | Název profilu cloudového obrazu z `terraform/templates/` bez `.yaml`. Výchozí `alpine-324`. |
-| `bootstrap_user` | string | Výchozí uživatel obrazu s `doas` bez hesla. Použije se jednou pro vytvoření účtu pro nasazení. U Alpine je to `alpine`. |
+| `bootstrap_user` | string | Výchozí uživatel obrazu s `doas` bez hesla. Používá se pro vytvoření a rotaci účtu pro nasazení; Ansible ho po každém bootstrapu zamkne a odstraní jeho klíče. U Alpine je to `alpine`. |
 | `id` | integer | Proxmox VM ID. |
 | `datastore` | string | Datastore pro disky VM. |
 | `image_datastore` | string | Datastore pro stažené cloudové obrazy a LXC šablony. Musí povolovat obsah `import`. |
@@ -119,7 +119,7 @@ Alpine VM s AdGuard Home a Traefikem.
 | `id` | integer | Proxmox VM ID. |
 | `name` | string | Název VM. |
 | `datastore` | string | Datastore pro disk VM. |
-| `bootstrap_user` | string | Výchozí uživatel obrazu s `doas` bez hesla. |
+| `bootstrap_user` | string | Výchozí uživatel obrazu s `doas` bez hesla. Používá se pro vytvoření a rotaci účtu pro nasazení; Ansible ho po každém bootstrapu zamkne a odstraní jeho klíče. |
 | `ip` | IPv4 | Statická adresa; zároveň adresa, kterou klienti v LAN používají jako DNS a adresa Traefik ingressu. |
 | `cpu_cores` | integer | Počet CPU jader. |
 | `memory_mb` | integer | Paměť v MiB. |

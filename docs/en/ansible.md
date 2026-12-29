@@ -82,7 +82,9 @@ Every playbook follows the same shape:
 The Alpine playbooks install `docker` and `docker-cli-compose` with `apk`. The
 Debian playbooks install `docker.io` with `apt` and download the Compose v2 CLI
 plugin to `/usr/local/lib/docker/cli-plugins/docker-compose`, because Debian
-bookworm has no `docker-compose-v2` package.
+bookworm has no `docker-compose-v2` package. Because cloud-init runs `apk
+upgrade` on boot, the Alpine playbooks reboot the VM if modules for the running
+kernel are missing so Docker starts on the upgraded kernel.
 
 ## Bootstrap on Alpine
 
@@ -98,8 +100,11 @@ has passwordless `doas`. Before Ansible runs,
    passwordless sudo;
 4. verifies that the deployment user can run `sudo -n true`.
 
-Ansible then locks the `alpine` user and removes its keys. The bootstrap is
-idempotent: if the deployment user is already usable, it exits immediately.
+Ansible then locks the `alpine` user and removes its keys, but keeps the
+bootstrap user allowed in `sshd` so cloud-init can restore its key during a
+deployment-key rotation and the bootstrap can update the deployment user. The
+bootstrap is idempotent: if the deployment user is already usable, it exits
+immediately.
 
 ## Running Ansible locally
 

@@ -38,6 +38,7 @@ Ansible před úlohami pro balíčky vypíše `cloud-init status --long`.
 | --- | --- | --- |
 | Cloud-init hlásí `status: error` | Statická síť nemá DNS nebo trasu k bráně | Zkontrolujte výstup Ansible jobu; ověřte `cloud_storage.network.gateway` v `config/infra.yaml`. |
 | `Failed to update the package cache` nebo časový limit `apk` | VM se nedostane k bráně nebo uvedeným resolverům | Zkontrolujte `ip route` a `/etc/resolv.conf`; Ansible přepíše resolvery na bránu plus `1.1.1.1`. Opravte bránu v `config/infra.yaml`. |
+| Docker selže s `Failed to initialize nft: Protocol not supported` nebo chybí moduly kernelu | Cloud-init aktualizoval balíček kernelu, ale VM stále běží na starém kernelu | Znovu spusťte playbook; detekuje chybějící `/lib/modules/<běžící-kernel>` a VM restartuje. |
 | Bootstrap `apk add sudo` selže po opakováních | Během bootstrapu není DNS/egress | Opravte bránu/DNS; znovu spusťte workflow. |
 | `Permission check failed (..., SDN.Use)` | Chybí SDN ACL ze setupu | Znovu spusťte `./prepare-proxmox.sh` ze stroje, který se dostane na hostitele. |
 | `Permission check failed (..., Mapping.Use)` | Chybí oprávnění pro adresářová mapování ze setupu | Znovu spusťte `./prepare-proxmox.sh`, který aktualizuje roli API a ACL `/mapping/dir`. |
