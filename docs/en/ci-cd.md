@@ -46,9 +46,9 @@ the `workflow_run` event, so CD does not start in parallel with CI. Manual
 `workflow_dispatch` runs are still available.
 
 > [!IMPORTANT]
-> `workflow_run` is evaluated from the workflow file on the repository's
-> default branch (`dev`). Merge changes to `deploy.yml` into `dev` before
-> merging them into `main` for the trigger to take effect.
+> `workflow_run` is evaluated from `deploy.yml` on the repository's default
+> branch (`main`), so CD runs are recorded on `main` and the README badge tracks
+> production deployments.
 >
 > To make the deeper PR check mandatory before merging into `main`, protect
 > `main` with a ruleset or branch protection rule that requires pull requests

@@ -48,9 +48,9 @@ Nasazení se spouští až po úspěšném běhu `CI - Validate` na `main` přes
 stále dostupné.
 
 > [!IMPORTANT]
-> `workflow_run` se vyhodnocuje podle souboru workflow na výchozí větvi
-> repozitáře (`dev`). Než změny `deploy.yml` sloučíte do `main`, musí být ve
-> `dev`, aby se spouštěč aktivoval.
+> `workflow_run` se vyhodnocuje podle `deploy.yml` na výchozí větvi repozitáře
+> (`main`), takže běhy CD se přiřadí k `main` a README badge sleduje produkční
+> nasazení.
 >
 > Aby byl hlubší PR check povinný před sloučením do `main`, ochraňte `main`
 > pravidly nebo branch protection s povinným pull requestem a status checkem
