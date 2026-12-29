@@ -22,7 +22,7 @@ spouští:
 
 | Služba | Image | Port | Data |
 | --- | --- | --- | --- |
-| `immich-server` | `ghcr.io/immich-app/immich-server:release` | `2283` | `/tank/immich` → `/usr/src/app/upload`. |
+| `immich-server` | `ghcr.io/immich-app/immich-server:release` | `2283` | `/tank/immich` → `/data`. |
 | `redis` | `docker.io/valkey/valkey:9` | interní | Compose volume. |
 | `database` | `ghcr.io/immich-app/postgres:18-vectorchord0.5.3-pgvector0.8.1` | interní | volume `immich-postgres`. |
 | `filebrowser` | `ghcr.io/gtsteffaniak/filebrowser:stable` | `8080` → `80` | `/tank/filebrowser/folder`, `/tank/filebrowser/data`. |

@@ -47,7 +47,7 @@ disk, remove `zfs` or set `drives: []`.
 | Key | Type | Purpose |
 | --- | --- | --- |
 | `template` | string | Cloud-image profile name from `terraform/templates/` without `.yaml`. Default `alpine-324`. |
-| `bootstrap_user` | string | Image's default user with passwordless `doas`. Used once to create the deployment account. For Alpine this is `alpine`. |
+| `bootstrap_user` | string | Image's default user with passwordless `doas`. Used to create and rotate the deployment account; Ansible locks it and removes its keys after each bootstrap. For Alpine this is `alpine`. |
 | `id` | integer | Proxmox VM ID. |
 | `datastore` | string | Datastore for the VM disks. |
 | `image_datastore` | string | Datastore for downloaded cloud images and LXC templates. Must allow `import` content. |
@@ -118,7 +118,7 @@ An Alpine VM running AdGuard Home and Traefik.
 | `id` | integer | Proxmox VM ID. |
 | `name` | string | VM name. |
 | `datastore` | string | Datastore for the VM disk. |
-| `bootstrap_user` | string | Image's default user with passwordless `doas`. |
+| `bootstrap_user` | string | Image's default user with passwordless `doas`. Used to create and rotate the deployment account; Ansible locks it and removes its keys after each bootstrap. |
 | `ip` | IPv4 | Static address; also the address local clients use as DNS and the Traefik ingress address. |
 | `cpu_cores` | integer | CPU cores. |
 | `memory_mb` | integer | Memory in MiB. |

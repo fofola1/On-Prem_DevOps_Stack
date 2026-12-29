@@ -30,6 +30,18 @@
         var: cloud_init_status.stdout_lines
       when: cloud_init_status.stdout | length > 0
 
+    # Cloud-init upgrades Alpine packages on boot, which can replace the running
+    # kernel's modules before the guest reboots into the new kernel.
+    - name: Check whether modules for the running kernel are installed
+      ansible.builtin.stat:
+        path: "/lib/modules/{{ ansible_facts.kernel }}"
+      register: running_kernel_modules
+
+    - name: Reboot to activate the upgraded kernel
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+      when: not running_kernel_modules.stat.exists
+
     - name: Verify the DNS settings are configured
       ansible.builtin.assert:
         that:
@@ -231,7 +243,9 @@
           KbdInteractiveAuthentication no
           PubkeyAuthentication yes
           AuthenticationMethods publickey
-          AllowUsers {{ access.admin_user }} {{ access.deploy_user }}
+          # Keep the bootstrap user allowed for deploy-key rotation: cloud-init
+          # restores its key, then Ansible locks it and removes the key again.
+          AllowUsers {{ access.admin_user }} {{ access.deploy_user }} {{ dns.bootstrap_user }}
       notify: Reload sshd
 
     - name: Ensure the SSH include directory is enabled

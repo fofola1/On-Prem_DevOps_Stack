@@ -41,7 +41,7 @@ a PostgreSQL image s rozšířeními, která Immich potřebuje. Kontejner Immich
 automaticky.
 
 Otevřete webové UI a dokončete úvodní nastavení pro vytvoření účtu správce.
-Nahrávky jdou do `/tank/immich` uvnitř kontejneru na `/usr/src/app/upload`.
+Nahrávky jdou do `/tank/immich` uvnitř kontejneru na `/data`.
 
 ### FileBrowser Quantum
 

@@ -11,10 +11,9 @@ services:
       - DB_PASSWORD=immich
       - DB_DATABASE_NAME=immich
       - REDIS_HOSTNAME=immich-redis
-      - UPLOAD_LOCATION=/tank/immich
       - TZ=Etc/UTC
     volumes:
-      - /tank/immich:/usr/src/app/upload
+      - /tank/immich:/data
     depends_on:
       - redis
       - database
