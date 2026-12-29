@@ -381,7 +381,7 @@ echo "Commit the file (it is safe to commit): git add config/secrets.enc.yaml"
 read -r -p "Upload SOPS_AGE_KEY to GitHub with gh? [y/N]: " publish_answer
 if [[ "${publish_answer}" =~ ^[Yy]$ ]]; then
 	command -v gh >/dev/null || die "gh CLI is required."
-	read -r -p "GitHub repository (e.g. fofola1/homelab_devops): " repository_input
+	read -r -p "GitHub repository (e.g. fofola1/On-Prem_DevOps_Stack): " repository_input
 	[[ -n "${repository_input}" ]] || die "Repository is required."
 	repository=${repository_input#https://github.com/}
 	repository=${repository#http://github.com/}
