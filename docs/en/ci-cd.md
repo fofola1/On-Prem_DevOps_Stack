@@ -1,17 +1,23 @@
 # CI/CD
 
-Two GitHub Actions workflows automate validation and deployment. This page
+Three GitHub Actions workflows automate validation and deployment. This page
 explains how they work. For the first run, see
 [Getting started](getting-started.md#5-trigger-the-first-deployment).
 
 | Workflow | File | Trigger | Purpose |
 | --- | --- | --- | --- |
-| **CI - Validate** | `.github/workflows/ci.yml` | Push to `main`; pull request to `main` or `dev`. | Lint, validate, and preflight the Proxmox host on PRs to `main`. |
-| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Successful CI run on `main`; manual `workflow_dispatch`. | Plan, apply, and deploy. |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push to `main`; called by pull requests. | Lint, validate, and preflight the Proxmox host on PRs to `main`. |
+| **CI - Pull Request** | `.github/workflows/ci-pr.yml` | Pull request to `main` or `dev`. | Run the `CI - Validate` checks for pull requests. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Successful `CI - Validate` run on `main`; manual `workflow_dispatch`. | Plan, apply, and deploy. |
 
 Pinned tool versions are in [`.github/versions.env`](../../.github/versions.env).
 
 ## CI - Validate
+
+`ci.yml` is a reusable workflow. Pushes to `main` run it directly, while
+`ci-pr.yml` calls it for pull requests. Keeping the pull-request caller under a
+different workflow name prevents `workflow_run` in CD from matching PR runs, so
+deployments are not attributed to feature or `dev` branches.
 
 CI runs independent jobs in parallel:
 
