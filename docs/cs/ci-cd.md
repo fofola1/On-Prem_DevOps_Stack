@@ -2,18 +2,24 @@
 
 **Jazyk / Language:** [English](../en/ci-cd.md) · Čeština
 
-Dva workflow GitHub Actions automatizují validaci a nasazení. Tato stránka
+Tři workflow GitHub Actions automatizují validaci a nasazení. Tato stránka
 vysvětluje, jak fungují. Pro první běh viz
 [Začínáme](getting-started.md#5-spuštění-prvního-nasazení).
 
 | Workflow | Soubor | Spouštěč | Účel |
 | --- | --- | --- | --- |
-| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; pull request do `main` nebo `dev`. | Lint, validace a preflight Proxmox hostitele u PR do `main`. |
-| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Úspěšný CI běh na `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; voláno pull requesty. | Lint, validace a preflight Proxmox hostitele u PR do `main`. |
+| **CI - Pull Request** | `.github/workflows/ci-pr.yml` | Pull request do `main` nebo `dev`. | Spustí kontroly `CI - Validate` pro pull requesty. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Úspěšný běh `CI - Validate` na `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
 
 Připnuté verze nástrojů jsou v [`.github/versions.env`](../../.github/versions.env).
 
 ## CI - Validate
+
+`ci.yml` je znovupoužitelné workflow. Push do `main` ho spouští přímo, pull
+requesty ho volají přes `ci-pr.yml`. Oddělený název workflow pro pull requesty
+zabrání tomu, aby `workflow_run` v CD zachytil PR běhy, takže nasazení se
+nepřiřadí k větvím funkce nebo `dev`.
 
 CI spouští nezávislé joby paralelně:
 
