@@ -2,18 +2,24 @@
 
 **Jazyk / Language:** [English](../en/ci-cd.md) · Čeština
 
-Dva workflow GitHub Actions automatizují validaci a nasazení. Tato stránka
+Tři workflow GitHub Actions automatizují validaci a nasazení. Tato stránka
 vysvětluje, jak fungují. Pro první běh viz
 [Začínáme](getting-started.md#5-spuštění-prvního-nasazení).
 
 | Workflow | Soubor | Spouštěč | Účel |
 | --- | --- | --- | --- |
-| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; pull request do `main` nebo `dev`. | Lint, validace a preflight Proxmox hostitele u PR do `main`. |
-| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Úspěšný CI běh na `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
+| **CI - Validate** | `.github/workflows/ci.yml` | Push do `main`; voláno pull requesty. | Lint, validace a preflight Proxmox hostitele u PR do `main`. |
+| **CI - Pull Request** | `.github/workflows/ci-pr.yml` | Pull request do `main` nebo `dev`. | Spustí kontroly `CI - Validate` a preflight Proxmox hostitele pro pull requesty. |
+| **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Úspěšný běh `CI - Validate` na `main`; ruční `workflow_dispatch`. | Plán, apply a nasazení. |
 
 Připnuté verze nástrojů jsou v [`.github/versions.env`](../../.github/versions.env).
 
 ## CI - Validate
+
+`ci.yml` je znovupoužitelné workflow. Push do `main` ho spouští přímo, pull
+requesty ho volají přes `ci-pr.yml`. Oddělený název workflow pro pull requesty
+zabrání tomu, aby `workflow_run` v CD zachytil PR běhy, takže nasazení se
+nepřiřadí k větvím funkce nebo `dev`.
 
 CI spouští nezávislé joby paralelně:
 
@@ -25,7 +31,7 @@ CI spouští nezávislé joby paralelně:
 | Ansible Lint | Spouští [ansible-lint](https://ansible.readthedocs.io/projects/lint/) na `ansible/`. |
 | Docker Compose Validation | Spouští `docker compose config --quiet` na každém `compose.yml` a `docker-compose*.yml` v `docker/`. |
 | ShellCheck | Spouští [`scripts/validate-layout.sh`](../../scripts/validate-layout.sh) a [shellcheck](https://www.shellcheck.net/) na skriptech v kořeni a `scripts/*.sh`. |
-| Proxmox Host Preflight | Jen pro same-repository PR do `main`: dešifruje tajné hodnoty, připojí Tailscale a spustí `scripts/check-proxmox-host.sh`, který ověří `Mapping` oprávnění API tokenu a při zapnutém `virtiofs_shares` také ZFS mount `/tank` a adresáře na hostiteli. |
+| Proxmox Host Preflight | Definovaný přímo v `ci-pr.yml` (aby se povinný check jmenoval přesně `Proxmox Host Preflight`). Jen pro same-repository PR do `main`: dešifruje tajné hodnoty, připojí Tailscale a spustí `scripts/check-proxmox-host.sh`, který ověří `Mapping` oprávnění API tokenu a při zapnutém `virtiofs_shares` také ZFS mount `/tank` a adresáře na hostiteli. |
 
 CI má oprávnění k repozitáři jen pro čtení. Lint joby nepotřebují tajné hodnoty
 a nedotýkají se Proxmoxu. Preflight job používá stejný `SOPS_AGE_KEY`,
