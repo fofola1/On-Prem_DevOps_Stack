@@ -15,4 +15,40 @@ jobs:
     validate:
         name: "Validate"
         uses: ./.github/workflows/ci.yml
-        secrets: inherit
+
+    host-preflight:
+        name: "Proxmox Host Preflight"
+        timeout-minutes: 10
+        runs-on: ubuntu-latest
+        # PRs from forks do not receive repository secrets, so only check
+        # same-repository pull requests targeting main.
+        if: >-
+            github.event_name == 'pull_request' &&
+            github.base_ref == 'main' &&
+            github.event.pull_request.head.repo.full_name == github.repository
+        env:
+            SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        steps:
+            - name: "Checkout"
+              uses: actions/checkout@v7.0.1
+            - name: "Load tool versions"
+              id: versions
+              run: |
+                  set -euo pipefail
+                  source .github/versions.env
+                  test -n "${SOPS_VERSION}"
+                  echo "sops_version=${SOPS_VERSION}" >> "$GITHUB_OUTPUT"
+            - name: "Load secrets"
+              id: secrets
+              uses: ./.github/actions/load-secrets
+              with:
+                  sops-version: ${{ steps.versions.outputs.sops_version }}
+            - name: "Connect to Proxmox"
+              uses: ./.github/actions/connect-proxmox
+              with:
+                  tailscale-client-id: ${{ steps.secrets.outputs.tailscale_client_id }}
+                  tailscale-client-secret: ${{ steps.secrets.outputs.tailscale_client_secret }}
+                  host: ${{ steps.secrets.outputs.proxmox_host }}
+                  deploy-user: ${{ steps.secrets.outputs.proxmox_deploy_user }}
+            - name: "Check Proxmox host prerequisites"
+              run: bash scripts/check-proxmox-host.sh
