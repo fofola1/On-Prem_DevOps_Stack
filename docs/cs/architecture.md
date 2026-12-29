@@ -114,7 +114,7 @@ Ansible stacky kopíruje a sladuje. Viz [CI/CD](ci-cd.md).
 | Cesta | Odpovědnost |
 | --- | --- |
 | `.github/workflows/ci.yml` | Znovupoužitelné validační kontroly při pushi do `main` a volané pull requesty. |
-| `.github/workflows/ci-pr.yml` | Volající workflow pro validační kontroly u pull requestů. |
+| `.github/workflows/ci-pr.yml` | Volající workflow pro validační kontroly a Proxmox preflight u pull requestů. |
 | `.github/workflows/deploy.yml` | Detekce změn, Terraform plan/apply, Ansible nasazení. |
 | `.github/actions/` | Složené akce: tajné hodnoty, připojení k Proxmoxu, Ansible toolchain. |
 | `.github/versions.env` | Připnuté verze nástrojů pro CI a CD. |

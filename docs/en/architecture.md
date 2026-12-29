@@ -113,7 +113,7 @@ what copies and reconciles the stacks. See [CI/CD](ci-cd.md).
 | Path | Responsibility |
 | --- | --- |
 | `.github/workflows/ci.yml` | Reusable validation checks, run on pushes to `main` and called for pull requests. |
-| `.github/workflows/ci-pr.yml` | Pull request caller for the validation checks. |
+| `.github/workflows/ci-pr.yml` | Pull request caller for validation checks and Proxmox host preflight. |
 | `.github/workflows/deploy.yml` | Change detection, Terraform plan/apply, Ansible deploy. |
 | `.github/actions/` | Composite actions: secrets, Proxmox connection, Ansible toolchain. |
 | `.github/versions.env` | Pinned tool versions for CI and CD. |

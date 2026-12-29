@@ -7,7 +7,7 @@ explains how they work. For the first run, see
 | Workflow | File | Trigger | Purpose |
 | --- | --- | --- | --- |
 | **CI - Validate** | `.github/workflows/ci.yml` | Push to `main`; called by pull requests. | Lint, validate, and preflight the Proxmox host on PRs to `main`. |
-| **CI - Pull Request** | `.github/workflows/ci-pr.yml` | Pull request to `main` or `dev`. | Run the `CI - Validate` checks for pull requests. |
+| **CI - Pull Request** | `.github/workflows/ci-pr.yml` | Pull request to `main` or `dev`. | Run the `CI - Validate` checks and Proxmox host preflight for pull requests. |
 | **CD - Deploy to Proxmox** | `.github/workflows/deploy.yml` | Successful `CI - Validate` run on `main`; manual `workflow_dispatch`. | Plan, apply, and deploy. |
 
 Pinned tool versions are in [`.github/versions.env`](../../.github/versions.env).
@@ -29,7 +29,7 @@ CI runs independent jobs in parallel:
 | Ansible Lint | Runs [ansible-lint](https://ansible.readthedocs.io/projects/lint/) on `ansible/`. |
 | Docker Compose Validation | Runs `docker compose config --quiet` on every `compose.yml` and `docker-compose*.yml` under `docker/`. |
 | ShellCheck | Runs [`scripts/validate-layout.sh`](../../scripts/validate-layout.sh) and [shellcheck](https://www.shellcheck.net/) on the root scripts and `scripts/*.sh`. |
-| Proxmox Host Preflight | Only for same-repository PRs targeting `main`: decrypts secrets, connects to Tailscale, and runs `scripts/check-proxmox-host.sh` to verify the API token's `Mapping` privileges and, when `virtiofs_shares` is enabled, the `/tank` ZFS mount and host directories. |
+| Proxmox Host Preflight | Defined directly in `ci-pr.yml` (so its required check name is exactly `Proxmox Host Preflight`). Only for same-repository PRs targeting `main`: decrypts secrets, connects to Tailscale, and runs `scripts/check-proxmox-host.sh` to verify the API token's `Mapping` privileges and, when `virtiofs_shares` is enabled, the `/tank` ZFS mount and host directories. |
 
 CI has read-only repository permissions. The lint jobs do not need secrets and
 do not touch Proxmox. The preflight job uses the same `SOPS_AGE_KEY`,
