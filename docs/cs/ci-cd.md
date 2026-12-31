@@ -120,14 +120,19 @@ Deploy job se spustí, když:
   relevantního; a
 - je true alespoň jeden z `ansible`, `docker`, `terraform` nebo `force_deploy`.
 
-Z `config/infra.yaml` zjistí adresy hostitelů a poté v tomto pořadí spustí:
+Z `config/infra.yaml` zjistí adresy hostitelů a poté spustí
+[`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) pro vybrané
+hostitele paralelně. Každý hostitel spustí vlastní sekvenci:
 
-1. `scripts/bootstrap-alpine-deploy.sh` pro Cloud Storage VM.
-2. `wait_for_connection` a `ansible/cloud-storage.yml`.
-3. `scripts/wait-for-proxmox-guest-key.sh`, `wait_for_connection` a
-   `ansible/monitoring.yml` pro monitoring LXC.
-4. Stejnou sekvenci pro playground VM a `ansible/playground.yml`.
-5. Bootstrap, kontrolu připojení a `ansible/dns.yml` pro DNS VM.
+- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh`, `wait_for_connection`
+  a `ansible/cloud-storage.yml`.
+- Monitoring LXC: `scripts/wait-for-proxmox-guest-key.sh`,
+  `wait_for_connection` a `ansible/monitoring.yml`.
+- Playground VM: stejná sekvence a `ansible/playground.yml`.
+- DNS VM: bootstrap, kontrola připojení a `ansible/dns.yml`.
+
+Každý hostitel zapisuje do vlastního logu; skript vypíše všechny logy a pokud
+některý hostitel selhal, krok selže až po dokončení ostatních.
 
 Všechny příkazy Ansible používají Proxmox hostitele jako SSH jump host:
 

@@ -118,14 +118,19 @@ The deploy job runs when:
   changed; and
 - at least one of `ansible`, `docker`, `terraform`, or `force_deploy` is true.
 
-It resolves host addresses from `config/infra.yaml`, then runs, in order:
+It resolves host addresses from `config/infra.yaml`, then runs
+[`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) for the
+selected hosts in parallel. Each host runs its own sequence:
 
-1. `scripts/bootstrap-alpine-deploy.sh` for the Cloud Storage VM.
-2. `wait_for_connection` and `ansible/cloud-storage.yml`.
-3. `scripts/wait-for-proxmox-guest-key.sh`, `wait_for_connection`, and
-   `ansible/monitoring.yml` for the monitoring LXC.
-4. The same sequence for the playground VM and `ansible/playground.yml`.
-5. The bootstrap, connection check, and `ansible/dns.yml` for the DNS VM.
+- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh`, `wait_for_connection`,
+  and `ansible/cloud-storage.yml`.
+- Monitoring LXC: `scripts/wait-for-proxmox-guest-key.sh`,
+  `wait_for_connection`, and `ansible/monitoring.yml`.
+- Playground VM: the same sequence and `ansible/playground.yml`.
+- DNS VM: the bootstrap, connection check, and `ansible/dns.yml`.
+
+Each host writes to its own log; the script prints every log and fails the step
+if any host failed, after waiting for the others to finish.
 
 All Ansible commands use the Proxmox host as an SSH jump host:
 

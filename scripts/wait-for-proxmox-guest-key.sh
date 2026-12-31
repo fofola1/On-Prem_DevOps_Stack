@@ -30,6 +30,21 @@ known_hosts_file=${HOME}/.ssh/known_hosts
 	exit 1
 }
 
+update_known_hosts() {
+	local entry=$1
+	local tmp_file
+
+	exec 9>"${known_hosts_file}.lock"
+	flock 9
+	tmp_file=$(mktemp "${known_hosts_file}.XXXXXX")
+	cat "${known_hosts_file}" > "${tmp_file}"
+	printf '%s\n' "${entry}" >> "${tmp_file}"
+	sort -u -o "${tmp_file}" "${tmp_file}"
+	mv "${tmp_file}" "${known_hosts_file}"
+	flock -u 9
+	exec 9>&-
+}
+
 ssh_options=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes)
 deadline=$((SECONDS + timeout_seconds))
 known_hosts=
@@ -39,8 +54,7 @@ while ((SECONDS < deadline)); do
 		"${PROXMOX_DEPLOY_USER}@${PROXMOX_HOST}" \
 		"ssh-keyscan -T 5 -H '${guest_ip}' 2>/dev/null" 2>/dev/null || true)
 	if [[ -n "${known_hosts}" ]]; then
-		printf '%s\n' "${known_hosts}" >> "${known_hosts_file}"
-		sort -u -o "${known_hosts_file}" "${known_hosts_file}"
+		update_known_hosts "${known_hosts}"
 		echo "SSH host keys for ${label} at ${guest_ip} are ready."
 		exit 0
 	fi
