@@ -163,9 +163,6 @@ filtering:
     - domain: "*.{{ dns.domain }}"
       answer: "{{ dns.ip }}"
       enabled: true
-    - domain: "demo.{{ dns.domain }}"
-      answer: "{{ dns.ip }}"
-      enabled: true
   safe_fs_patterns:
     - /opt/adguardhome/work/userfilters/*
   max_http_size: 256MB
