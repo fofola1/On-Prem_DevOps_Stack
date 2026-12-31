@@ -40,14 +40,6 @@ http:
         certResolver: cloudflare
       service: uptime
 
-    demo:
-      rule: "Host(`demo.home.rehacek.dev`)"
-      entryPoints:
-        - websecure
-      tls:
-        certResolver: cloudflare
-      service: demo
-
   services:
     immich:
       loadBalancer:
@@ -77,9 +69,3 @@ http:
         servers:
           # monitoring.ip in config/infra.yaml
           - url: "http://10.10.10.40:3001"
-
-    demo:
-      loadBalancer:
-        servers:
-          # cloud_storage.network.ip in config/infra.yaml
-          - url: "http://10.10.10.31:8088"
