@@ -57,14 +57,5 @@ services:
       - /tank/filebrowser/folder:/folder
       - /tank/filebrowser/data:/home/filebrowser/data
 
-  demo:
-    image: nginx:stable-alpine
-    container_name: demo
-    restart: unless-stopped
-    ports:
-      - "8088:80"
-    volumes:
-      - ./demo:/usr/share/nginx/html:ro
-
 volumes:
   immich-postgres:
