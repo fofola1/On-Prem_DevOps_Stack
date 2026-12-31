@@ -13,8 +13,7 @@ services:
       - TRAEFIK_CERTIFICATESRESOLVERS_CLOUDFLARE_ACME_EMAIL=${ACME_EMAIL:-}
       - TZ=Etc/UTC
     volumes:
-      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - ./traefik:/etc/traefik:ro
       - traefik-acme:/acme
     networks:
       - dns
