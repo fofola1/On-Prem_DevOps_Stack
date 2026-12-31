@@ -15,22 +15,16 @@
       failed_when: false
 
   tasks:
-    - name: Install base packages
+    - name: Install base packages and Docker Engine
       ansible.builtin.apt:
         name:
           - ca-certificates
           - curl
           - python3
-        state: present
-        update_cache: true
-        cache_valid_time: 3600
-
-    - name: Install Docker Engine
-      ansible.builtin.apt:
-        name:
           - docker.io
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
     # bookworm has no docker-compose-v2 package; add the Compose v2 CLI plugin.
     - name: Create the Docker CLI plugins directory
@@ -52,11 +46,3 @@
         name: docker
         state: started
         enabled: true
-
-    - name: Verify Docker installation
-      ansible.builtin.command: docker version
-      changed_when: false
-
-    - name: Verify Docker Compose installation
-      ansible.builtin.command: docker compose version
-      changed_when: false

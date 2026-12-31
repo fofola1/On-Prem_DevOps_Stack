@@ -446,8 +446,6 @@ Edit [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) and
    	bash scripts/bootstrap-alpine-deploy.sh \
    		"${MEDIA_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
    		"Media VM" "${PROXMOX_DEPLOY_USER}" "${MEDIA_BOOTSTRAP_USER}"
-   	ansible media_hosts -i ansible/inventory/proxmox.yml \
-   		-m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
    	ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
    		"${ansible_common_args[@]}" ansible/media.yml
    }

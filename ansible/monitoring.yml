@@ -27,21 +27,15 @@
           nameserver {{ cloud_storage.network.gateway }}
           nameserver 1.1.1.1
 
-    - name: Install base packages
+    - name: Install base packages and Docker Engine
       ansible.builtin.apt:
         name:
           - ca-certificates
           - curl
-        state: present
-        update_cache: true
-        cache_valid_time: 3600
-
-    - name: Install Docker Engine
-      ansible.builtin.apt:
-        name:
           - docker.io
         state: present
         update_cache: true
+        cache_valid_time: 3600
 
     # bookworm has no docker-compose-v2 package; add the Compose v2 CLI plugin.
     - name: Create the Docker CLI plugins directory
@@ -93,7 +87,3 @@
         state: present
         pull: always
         remove_orphans: true
-
-    - name: Verify Docker installation
-      ansible.builtin.command: docker version
-      changed_when: false

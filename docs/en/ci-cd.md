@@ -128,12 +128,12 @@ It resolves host addresses from `config/infra.yaml`, then runs
 [`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) for the
 selected hosts in parallel. Each host runs its own sequence:
 
-- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh`, `wait_for_connection`,
-  and `ansible/cloud-storage.yml`.
+- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh` and
+  `ansible/cloud-storage.yml`.
 - Monitoring LXC: `scripts/wait-for-proxmox-guest-key.sh`,
   `wait_for_connection`, and `ansible/monitoring.yml`.
 - Playground VM: the same sequence and `ansible/playground.yml`.
-- DNS VM: the bootstrap, connection check, and `ansible/dns.yml`.
+- DNS VM: the bootstrap and `ansible/dns.yml`.
 
 Each host writes to its own log; the script prints every log and fails the step
 if any host failed, after waiting for the others to finish.

@@ -131,12 +131,12 @@ Z `config/infra.yaml` zjistí adresy hostitelů a poté spustí
 [`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) pro vybrané
 hostitele paralelně. Každý hostitel spustí vlastní sekvenci:
 
-- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh`, `wait_for_connection`
-  a `ansible/cloud-storage.yml`.
+- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh` a
+  `ansible/cloud-storage.yml`.
 - Monitoring LXC: `scripts/wait-for-proxmox-guest-key.sh`,
   `wait_for_connection` a `ansible/monitoring.yml`.
 - Playground VM: stejná sekvence a `ansible/playground.yml`.
-- DNS VM: bootstrap, kontrola připojení a `ansible/dns.yml`.
+- DNS VM: bootstrap a `ansible/dns.yml`.
 
 Každý hostitel zapisuje do vlastního logu; skript vypíše všechny logy a pokud
 některý hostitel selhal, krok selže až po dokončení ostatních.

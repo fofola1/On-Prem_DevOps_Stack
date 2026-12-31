@@ -12,14 +12,11 @@
     secrets: "{{ lookup('community.sops.sops', playbook_dir ~ '/../config/secrets.enc.yaml') | from_yaml }}"
 
   pre_tasks:
-    - name: Wait up to five minutes for cloud-init
-      ansible.builtin.command:
-        cmd: timeout 300 cloud-init status --wait
-      changed_when: false
-      failed_when: false
-
-    - name: Report cloud-init errors
-      ansible.builtin.command: cloud-init status --long
+    - name: Wait for cloud-init and report its status
+      ansible.builtin.shell:
+        cmd: |
+          timeout 300 cloud-init status --wait >/dev/null 2>&1 || true
+          cloud-init status --long || true
       changed_when: false
       failed_when: false
       register: cloud_init_status
@@ -63,21 +60,6 @@
         password: "{{ secrets.vm_root_password_hash }}"
       when: secrets.vm_root_password_hash | length > 0
       no_log: true
-
-    - name: Inspect the VM network configuration
-      ansible.builtin.command:
-        cmd: "{{ item }}"
-      loop:
-        - ip -brief address
-        - ip route
-        - cat /etc/resolv.conf
-      register: network_configuration
-      changed_when: false
-      failed_when: false
-
-    - name: Show the VM network configuration
-      ansible.builtin.debug:
-        msg: "{{ network_configuration.results | map(attribute='stdout_lines') | list }}"
 
     - name: Configure DNS resolvers
       ansible.builtin.copy:
@@ -305,14 +287,6 @@
 
     - name: Validate the SSH configuration
       ansible.builtin.command: /usr/sbin/sshd -t
-      changed_when: false
-
-    - name: Verify Docker installation
-      ansible.builtin.command: docker version
-      changed_when: false
-
-    - name: Verify Docker Compose installation
-      ansible.builtin.command: docker compose version
       changed_when: false
 
     - name: Copy the Cloud Storage compose stack

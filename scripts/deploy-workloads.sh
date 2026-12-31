@@ -40,8 +40,6 @@ deploy_cloud_storage() {
 	bash scripts/bootstrap-alpine-deploy.sh \
 		"${CLOUD_STORAGE_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
 		"Cloud Storage VM" "${PROXMOX_DEPLOY_USER}" "${CLOUD_STORAGE_BOOTSTRAP_USER}"
-	ansible cloud_storage_hosts -i ansible/inventory/proxmox.yml \
-		-m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
 	ansible-playbook -i ansible/inventory/proxmox.yml --limit cloud_storage_hosts \
 		"${ansible_common_args[@]}" ansible/cloud-storage.yml
 }
@@ -75,8 +73,6 @@ deploy_dns() {
 	bash scripts/bootstrap-alpine-deploy.sh \
 		"${DNS_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
 		"DNS VM" "${PROXMOX_DEPLOY_USER}" "${DNS_BOOTSTRAP_USER}"
-	ansible dns_hosts -i ansible/inventory/proxmox.yml \
-		-m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
 	ansible-playbook -i ansible/inventory/proxmox.yml --limit dns_hosts \
 		"${ansible_common_args[@]}" ansible/dns.yml
 }
