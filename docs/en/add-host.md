@@ -413,7 +413,8 @@ first. See [Docker](docker.md) for stack details and validation.
 
 ## 6. Wire the host into the CD workflow
 
-Edit [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml):
+Edit [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) and
+[`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh):
 
 1. **Resolve the address** in the `Resolve guest settings` step. Add the new
    keys to the `values` dictionary:
@@ -433,44 +434,67 @@ Edit [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml):
    MEDIA_BOOTSTRAP_USER: ${{ steps.infra.outputs.media_bootstrap_user }}
    ```
 
-3. **Run the bootstrap, connection check, and playbook** in the same step. For
-   an Alpine VM:
+3. **Add a deploy function** in `scripts/deploy-workloads.sh`. Extend the usage
+   message and `run_workload` case with `media`, then add a function next to the
+   existing hosts. For an Alpine VM:
 
    ```bash
-   bash scripts/bootstrap-alpine-deploy.sh \
-       "${MEDIA_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
-       "Media VM" "${PROXMOX_DEPLOY_USER}" "${MEDIA_BOOTSTRAP_USER}"
-   ansible media_hosts -i ansible/inventory/proxmox.yml \
-       -m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
-   ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
-       "${ansible_common_args[@]}" ansible/media.yml
+   deploy_media() {
+   	require_env MEDIA_HOST_IP MEDIA_BOOTSTRAP_USER \
+   		CLOUD_STORAGE_GATEWAY CLOUD_STORAGE_DEPLOY_SSH_KEY_FILE
+   	test -f ansible/media.yml
+   	bash scripts/bootstrap-alpine-deploy.sh \
+   		"${MEDIA_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
+   		"Media VM" "${PROXMOX_DEPLOY_USER}" "${MEDIA_BOOTSTRAP_USER}"
+   	ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
+   		"${ansible_common_args[@]}" ansible/media.yml
+   }
    ```
 
    For a Debian LXC or existing template, skip the Alpine bootstrap and use the
-   guest-key wait as `monitoring` or `playground` does:
+   guest-key wait as `deploy_monitoring` does:
 
    ```bash
-   bash scripts/wait-for-proxmox-guest-key.sh \
-       "${MEDIA_HOST_IP}" "Media LXC" 300
-   ansible media_hosts -i ansible/inventory/proxmox.yml \
-       -m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
-   ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
-       "${ansible_common_args[@]}" ansible/media.yml
+   deploy_media() {
+   	require_env MEDIA_HOST_IP
+   	test -f ansible/media.yml
+   	bash scripts/wait-for-proxmox-guest-key.sh \
+   		"${MEDIA_HOST_IP}" "Media LXC" 300
+   	ansible media_hosts -i ansible/inventory/proxmox.yml \
+   		-m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
+   	ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
+   		"${ansible_common_args[@]}" ansible/media.yml
+   }
    ```
 
-   Keep the existing order: the Cloud Storage playbook must run before dependent
-   services; add the new host at the end unless another host depends on it.
+   All selected workloads run in parallel, so the new playbook must not depend on
+   another workload being configured during the same run.
 
-4. **Check change detection.** Existing filters cover `config/**`,
-   `ansible/**`, and `docker/**`, so a `docker/media/` stack, `ansible/media.yml`,
-   and the config block already trigger the deploy job. If you add files outside
-   those paths (for example a new `scripts/media-*.sh` helper), add the path to
-   the `terraform` or `ansible` filter in `detect-changes`. `docker/**` is
-   already included in the `docker` filter.
+4. **Check change detection.** Add a `media` filter to `detect-changes` with the
+   host-specific paths and the shared deploy inputs, for example:
 
-5. **File checks.** The deploy step checks that the existing playbooks exist
-   with `test -f`. Add `test -f ansible/media.yml` if you want the workflow to
-   fail early when the file is missing.
+   ```yaml
+   media:
+       - 'ansible/media.yml'
+       - 'ansible/inventory/**'
+       - 'config/**'
+       - '.github/actions/**'
+       - 'scripts/wait-for-proxmox-guest-key.sh'
+       - 'scripts/proxmox-known-hosts.sh'
+       - 'scripts/deploy-workloads.sh'
+       - 'docker/media/**'
+   ```
+
+   Add the Alpine bootstrap script too if the host uses it. Then add
+   `MEDIA: ${{ steps.filter.outputs.media }}` to the `Resolve deploy workloads`
+   step's env block and include `media` in the `hosts` array in both branches of
+   that step. Existing shared filters (`config/**`, `ansible/inventory/**`, and
+   `.github/actions/**`) already trigger all hosts; `terraform` and
+   `force_deploy` select all four existing hosts, so add `media` there as well.
+
+5. **File checks.** The deploy function checks that `ansible/media.yml` exists
+   with `test -f` before running, and `require_env` validates the variables it
+   uses.
 
 ## 7. Document and validate
 
@@ -499,7 +523,7 @@ Commit on a `feat/<name>` branch, open a pull request, and after merge push to
 1. Check the **1. Terraform Plan** job: the new VM or LXC should be created
    before apply.
 2. Check the deploy job logs for the bootstrap, `wait_for_connection`, and the
-   `ansible-playbook` run.
+   `ansible-playbook` run; each selected host prints its own log section.
 3. Verify SSH:
 
    ```bash

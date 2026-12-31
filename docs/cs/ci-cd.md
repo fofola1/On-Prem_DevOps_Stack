@@ -48,9 +48,9 @@ Nasazení se spouští až po úspěšném běhu `CI - Validate` na `main` přes
 stále dostupné.
 
 > [!IMPORTANT]
-> `workflow_run` se vyhodnocuje podle souboru workflow na výchozí větvi
-> repozitáře (`dev`). Než změny `deploy.yml` sloučíte do `main`, musí být ve
-> `dev`, aby se spouštěč aktivoval.
+> `workflow_run` se vyhodnocuje podle `deploy.yml` na výchozí větvi repozitáře
+> (`main`), takže běhy CD se přiřadí k `main` a README badge sleduje produkční
+> nasazení.
 >
 > Aby byl hlubší PR check povinný před sloučením do `main`, ochraňte `main`
 > pravidly nebo branch protection s povinným pull requestem a status checkem
@@ -83,11 +83,18 @@ merge a squash commitů), protože `workflow_run` neobsahuje
 | Výstup | Cesty |
 | --- | --- |
 | `terraform` | `terraform/**`, `config/**`, `report-proxmox-state.conf`, `.github/versions.env`, skripty nastavení a skripty pro report stavu. |
-| `ansible` | `ansible/**`, `config/**`, `.github/actions/**`, bootstrap a host-key skripty, `docker/monitoring/**`. |
-| `docker` | `docker/**`. |
+| `cloud_storage` | `ansible/cloud-storage.yml`, `docker/cloud-storage/**`, `scripts/bootstrap-alpine-deploy.sh` a sdílené vstupy nasazení. |
+| `monitoring` | `ansible/monitoring.yml`, `docker/monitoring/**` a sdílené vstupy nasazení. |
+| `playground` | `ansible/playground.yml` a sdílené vstupy nasazení. |
+| `dns` | `ansible/dns.yml`, `ansible/templates/**`, `docker/dns/**`, `scripts/bootstrap-alpine-deploy.sh` a sdílené vstupy nasazení. |
 
-`force_deploy` zkratuje výsledek filtru. Když přidáte hostitele nebo nový
-adresář v kořeni, přidejte jeho cesty sem; viz
+Sdílené vstupy nasazení jsou `ansible/inventory/**`, `config/**`,
+`.github/actions/**`, `scripts/proxmox-known-hosts.sh`,
+`scripts/wait-for-proxmox-guest-key.sh` a `scripts/deploy-workloads.sh`.
+Workflow sloučí filtry hostitelů do výstupu `hosts`. Změna `terraform` nebo
+`force_deploy` vybere všechny čtyři hostitele; jinak se vyberou jen odpovídající
+hostitelé. Při přidání hostitele přidejte jeho vlastní filtr a zahrňte ho do
+kroku `hosts`; viz
 [Přidání VM nebo LXC](add-host.md#6-zapojení-hostitele-do-cd-workflow).
 
 ### 2. Terraform plán
@@ -118,16 +125,21 @@ Deploy job se spustí, když:
 
 - apply job uspěl, nebo byl Terraform přeskočen, protože se nezměnilo nic
   relevantního; a
-- je true alespoň jeden z `ansible`, `docker`, `terraform` nebo `force_deploy`.
+- `hosts` není prázdné.
 
-Z `config/infra.yaml` zjistí adresy hostitelů a poté v tomto pořadí spustí:
+Z `config/infra.yaml` zjistí adresy hostitelů a poté spustí
+[`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) pro vybrané
+hostitele paralelně. Každý hostitel spustí vlastní sekvenci:
 
-1. `scripts/bootstrap-alpine-deploy.sh` pro Cloud Storage VM.
-2. `wait_for_connection` a `ansible/cloud-storage.yml`.
-3. `scripts/wait-for-proxmox-guest-key.sh`, `wait_for_connection` a
-   `ansible/monitoring.yml` pro monitoring LXC.
-4. Stejnou sekvenci pro playground VM a `ansible/playground.yml`.
-5. Bootstrap, kontrolu připojení a `ansible/dns.yml` pro DNS VM.
+- Cloud Storage VM: `scripts/bootstrap-alpine-deploy.sh` a
+  `ansible/cloud-storage.yml`.
+- Monitoring LXC: `scripts/wait-for-proxmox-guest-key.sh`,
+  `wait_for_connection` a `ansible/monitoring.yml`.
+- Playground VM: stejná sekvence a `ansible/playground.yml`.
+- DNS VM: bootstrap a `ansible/dns.yml`.
+
+Každý hostitel zapisuje do vlastního logu; skript vypíše všechny logy a pokud
+některý hostitel selhal, krok selže až po dokončení ostatních.
 
 Všechny příkazy Ansible používají Proxmox hostitele jako SSH jump host:
 
