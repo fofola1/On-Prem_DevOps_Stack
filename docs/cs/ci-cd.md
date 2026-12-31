@@ -83,11 +83,18 @@ merge a squash commitů), protože `workflow_run` neobsahuje
 | Výstup | Cesty |
 | --- | --- |
 | `terraform` | `terraform/**`, `config/**`, `report-proxmox-state.conf`, `.github/versions.env`, skripty nastavení a skripty pro report stavu. |
-| `ansible` | `ansible/**`, `config/**`, `.github/actions/**`, bootstrap a host-key skripty, `docker/monitoring/**`. |
-| `docker` | `docker/**`. |
+| `cloud_storage` | `ansible/cloud-storage.yml`, `docker/cloud-storage/**`, `scripts/bootstrap-alpine-deploy.sh` a sdílené vstupy nasazení. |
+| `monitoring` | `ansible/monitoring.yml`, `docker/monitoring/**` a sdílené vstupy nasazení. |
+| `playground` | `ansible/playground.yml` a sdílené vstupy nasazení. |
+| `dns` | `ansible/dns.yml`, `ansible/templates/**`, `docker/dns/**`, `scripts/bootstrap-alpine-deploy.sh` a sdílené vstupy nasazení. |
 
-`force_deploy` zkratuje výsledek filtru. Když přidáte hostitele nebo nový
-adresář v kořeni, přidejte jeho cesty sem; viz
+Sdílené vstupy nasazení jsou `ansible/inventory/**`, `config/**`,
+`.github/actions/**`, `scripts/proxmox-known-hosts.sh`,
+`scripts/wait-for-proxmox-guest-key.sh` a `scripts/deploy-workloads.sh`.
+Workflow sloučí filtry hostitelů do výstupu `hosts`. Změna `terraform` nebo
+`force_deploy` vybere všechny čtyři hostitele; jinak se vyberou jen odpovídající
+hostitelé. Při přidání hostitele přidejte jeho vlastní filtr a zahrňte ho do
+kroku `hosts`; viz
 [Přidání VM nebo LXC](add-host.md#6-zapojení-hostitele-do-cd-workflow).
 
 ### 2. Terraform plán
@@ -118,7 +125,7 @@ Deploy job se spustí, když:
 
 - apply job uspěl, nebo byl Terraform přeskočen, protože se nezměnilo nic
   relevantního; a
-- je true alespoň jeden z `ansible`, `docker`, `terraform` nebo `force_deploy`.
+- `hosts` není prázdné.
 
 Z `config/infra.yaml` zjistí adresy hostitelů a poté spustí
 [`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) pro vybrané

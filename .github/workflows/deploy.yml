@@ -32,8 +32,7 @@ jobs:
         outputs:
             sha: ${{ steps.revision.outputs.sha }}
             terraform: ${{ steps.filter.outputs.terraform }}
-            ansible: ${{ steps.filter.outputs.ansible }}
-            docker: ${{ steps.filter.outputs.docker }}
+            hosts: ${{ steps.targets.outputs.hosts }}
             force_deploy: ${{ inputs.force_deploy || false }}
         steps:
             - name: "Checkout"
@@ -72,16 +71,73 @@ jobs:
                           - 'prepare-proxmox-remote.sh'
                           - 'scripts/proxmox-known-hosts.sh'
                           - 'scripts/report-proxmox-state.sh'
-                      ansible:
-                          - 'ansible/**'
+                      cloud_storage:
+                          - 'ansible/cloud-storage.yml'
+                          - 'ansible/inventory/**'
                           - 'config/**'
                           - '.github/actions/**'
                           - 'scripts/bootstrap-alpine-deploy.sh'
                           - 'scripts/wait-for-proxmox-guest-key.sh'
                           - 'scripts/proxmox-known-hosts.sh'
+                          - 'scripts/deploy-workloads.sh'
+                          - 'docker/cloud-storage/**'
+                      monitoring:
+                          - 'ansible/monitoring.yml'
+                          - 'ansible/inventory/**'
+                          - 'config/**'
+                          - '.github/actions/**'
+                          - 'scripts/wait-for-proxmox-guest-key.sh'
+                          - 'scripts/proxmox-known-hosts.sh'
+                          - 'scripts/deploy-workloads.sh'
                           - 'docker/monitoring/**'
-                      docker:
-                          - 'docker/**'
+                      playground:
+                          - 'ansible/playground.yml'
+                          - 'ansible/inventory/**'
+                          - 'config/**'
+                          - '.github/actions/**'
+                          - 'scripts/wait-for-proxmox-guest-key.sh'
+                          - 'scripts/proxmox-known-hosts.sh'
+                          - 'scripts/deploy-workloads.sh'
+                      dns:
+                          - 'ansible/dns.yml'
+                          - 'ansible/templates/**'
+                          - 'ansible/inventory/**'
+                          - 'config/**'
+                          - '.github/actions/**'
+                          - 'scripts/bootstrap-alpine-deploy.sh'
+                          - 'scripts/wait-for-proxmox-guest-key.sh'
+                          - 'scripts/proxmox-known-hosts.sh'
+                          - 'scripts/deploy-workloads.sh'
+                          - 'docker/dns/**'
+            - name: "Resolve deploy workloads"
+              id: targets
+              env:
+                  FORCE_DEPLOY: ${{ inputs.force_deploy || false }}
+                  TERRAFORM: ${{ steps.filter.outputs.terraform }}
+                  CLOUD_STORAGE: ${{ steps.filter.outputs.cloud_storage }}
+                  MONITORING: ${{ steps.filter.outputs.monitoring }}
+                  PLAYGROUND: ${{ steps.filter.outputs.playground }}
+                  DNS: ${{ steps.filter.outputs.dns }}
+              run: |
+                  set -euo pipefail
+                  hosts=()
+                  if [[ "${FORCE_DEPLOY}" == "true" || "${TERRAFORM}" == "true" ]]; then
+                      hosts=(cloud_storage monitoring playground dns)
+                  else
+                      if [[ "${CLOUD_STORAGE}" == "true" ]]; then
+                          hosts+=(cloud_storage)
+                      fi
+                      if [[ "${MONITORING}" == "true" ]]; then
+                          hosts+=(monitoring)
+                      fi
+                      if [[ "${PLAYGROUND}" == "true" ]]; then
+                          hosts+=(playground)
+                      fi
+                      if [[ "${DNS}" == "true" ]]; then
+                          hosts+=(dns)
+                      fi
+                  fi
+                  echo "hosts=${hosts[*]}" >> "$GITHUB_OUTPUT"
 
     terraform-plan:
         name: "1. Terraform Plan"
@@ -221,12 +277,7 @@ jobs:
                     needs.terraform-apply.result == 'skipped'
                 )
             ) &&
-            (
-                needs.detect-changes.outputs.ansible == 'true' ||
-                needs.detect-changes.outputs.docker == 'true' ||
-                needs.detect-changes.outputs.terraform == 'true' ||
-                needs.detect-changes.outputs.force_deploy == 'true'
-            )
+            needs.detect-changes.outputs.hosts != ''
         runs-on: ubuntu-latest
         env:
             SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
@@ -308,7 +359,9 @@ jobs:
                   DNS_BOOTSTRAP_USER: ${{ steps.infra.outputs.dns_bootstrap_user }}
                   MONITORING_HOST_IP: ${{ steps.infra.outputs.monitoring_host_ip }}
                   PLAYGROUND_HOST_IP: ${{ steps.infra.outputs.playground_host_ip }}
+                  DEPLOY_HOSTS: ${{ needs.detect-changes.outputs.hosts }}
               run: |
                   set -euo pipefail
-                  bash scripts/deploy-workloads.sh \
-                      cloud_storage monitoring playground dns
+                  read -r -a hosts <<< "${DEPLOY_HOSTS}"
+                  test "${#hosts[@]}" -gt 0
+                  bash scripts/deploy-workloads.sh "${hosts[@]}"

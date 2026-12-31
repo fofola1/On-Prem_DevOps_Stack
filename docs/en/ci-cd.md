@@ -81,12 +81,18 @@ merge and squash commits), because `workflow_run` does not expose
 | Output | Paths |
 | --- | --- |
 | `terraform` | `terraform/**`, `config/**`, `report-proxmox-state.conf`, `.github/versions.env`, the setup scripts, and the state-reporting scripts. |
-| `ansible` | `ansible/**`, `config/**`, `.github/actions/**`, the bootstrap and host-key scripts, `docker/monitoring/**`. |
-| `docker` | `docker/**`. |
+| `cloud_storage` | `ansible/cloud-storage.yml`, `docker/cloud-storage/**`, `scripts/bootstrap-alpine-deploy.sh`, and the shared deploy inputs. |
+| `monitoring` | `ansible/monitoring.yml`, `docker/monitoring/**`, and the shared deploy inputs. |
+| `playground` | `ansible/playground.yml` and the shared deploy inputs. |
+| `dns` | `ansible/dns.yml`, `ansible/templates/**`, `docker/dns/**`, `scripts/bootstrap-alpine-deploy.sh`, and the shared deploy inputs. |
 
-`force_deploy` short-circuits the filter result. When you add a host or a new
-top-level directory, add its paths here; see
-[Add a VM or LXC](add-host.md#6-wire-the-host-into-the-cd-workflow).
+The shared deploy inputs are `ansible/inventory/**`, `config/**`,
+`.github/actions/**`, `scripts/proxmox-known-hosts.sh`,
+`scripts/wait-for-proxmox-guest-key.sh`, and `scripts/deploy-workloads.sh`.
+The workflow combines the host filters into a `hosts` output. A `terraform`
+change or `force_deploy` selects all four hosts; otherwise only matching hosts
+are included. When you add a host, add its own filter and include it in the
+`hosts` step; see [Add a VM or LXC](add-host.md#6-wire-the-host-into-the-cd-workflow).
 
 ### 2. Terraform plan
 
@@ -116,7 +122,7 @@ The deploy job runs when:
 
 - the apply job succeeded, or Terraform was skipped because nothing relevant
   changed; and
-- at least one of `ansible`, `docker`, `terraform`, or `force_deploy` is true.
+- `hosts` is not empty.
 
 It resolves host addresses from `config/infra.yaml`, then runs
 [`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh) for the
