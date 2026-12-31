@@ -417,7 +417,8 @@ validaci najdete v [Dockeru](docker.md).
 
 ## 6. Zapojení hostitele do CD workflow
 
-Upravte [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml):
+Upravte [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) a
+[`scripts/deploy-workloads.sh`](../../scripts/deploy-workloads.sh):
 
 1. **Vyřešte adresu** v kroku `Resolve guest settings`. Přidejte nové klíče do
    slovníku `values`:
@@ -437,45 +438,68 @@ Upravte [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml):
    MEDIA_BOOTSTRAP_USER: ${{ steps.infra.outputs.media_bootstrap_user }}
    ```
 
-3. **Spusťte bootstrap, kontrolu připojení a playbook** ve stejném kroku. Pro
-   Alpine VM:
+3. **Přidejte deploy funkci** do `scripts/deploy-workloads.sh`. Rozšiřte usage
+   zprávu a case v `run_workload` o `media` a přidejte funkci vedle stávajících
+   hostitelů. Pro Alpine VM:
 
    ```bash
-   bash scripts/bootstrap-alpine-deploy.sh \
-       "${MEDIA_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
-       "Media VM" "${PROXMOX_DEPLOY_USER}" "${MEDIA_BOOTSTRAP_USER}"
-   ansible media_hosts -i ansible/inventory/proxmox.yml \
-       -m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
-   ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
-       "${ansible_common_args[@]}" ansible/media.yml
+   deploy_media() {
+   	require_env MEDIA_HOST_IP MEDIA_BOOTSTRAP_USER \
+   		CLOUD_STORAGE_GATEWAY CLOUD_STORAGE_DEPLOY_SSH_KEY_FILE
+   	test -f ansible/media.yml
+   	bash scripts/bootstrap-alpine-deploy.sh \
+   		"${MEDIA_HOST_IP}" "${CLOUD_STORAGE_GATEWAY}" \
+   		"Media VM" "${PROXMOX_DEPLOY_USER}" "${MEDIA_BOOTSTRAP_USER}"
+   	ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
+   		"${ansible_common_args[@]}" ansible/media.yml
+   }
    ```
 
    Pro Debian LXC nebo existující šablonu přeskočte Alpine bootstrap a použijte
-   čekání na host klíč guesta, jako to dělá `monitoring` nebo `playground`:
+   čekání na host klíč guesta, jako to dělá `deploy_monitoring`:
 
    ```bash
-   bash scripts/wait-for-proxmox-guest-key.sh \
-       "${MEDIA_HOST_IP}" "Media LXC" 300
-   ansible media_hosts -i ansible/inventory/proxmox.yml \
-       -m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
-   ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
-       "${ansible_common_args[@]}" ansible/media.yml
+   deploy_media() {
+   	require_env MEDIA_HOST_IP
+   	test -f ansible/media.yml
+   	bash scripts/wait-for-proxmox-guest-key.sh \
+   		"${MEDIA_HOST_IP}" "Media LXC" 300
+   	ansible media_hosts -i ansible/inventory/proxmox.yml \
+   		-m wait_for_connection -a 'timeout=300' "${ansible_common_args[@]}"
+   	ansible-playbook -i ansible/inventory/proxmox.yml --limit media_hosts \
+   		"${ansible_common_args[@]}" ansible/media.yml
+   }
    ```
 
-   Zachovejte stávající pořadí: Cloud Storage playbook musí běžet před službami,
-   které na něm závisí; nového hostitele přidejte na konec, pokud na něm žádný
-   jiný hostitel nezávisí.
+   Všechny vybrané workloady běží paralelně, takže nový playbook nesmí záviset
+   na tom, že se jiný workload nakonfiguruje během stejného běhu.
 
-4. **Zkontrolujte detekci změn.** Stávající filtry pokrývají `config/**`,
-   `ansible/**` a `docker/**`, takže stack `docker/media/`, soubor
-   `ansible/media.yml` i konfigurační blok už spustí deploy job. Pokud přidáte
-   soubory mimo tyto cesty (například nový helper `scripts/media-*.sh`), přidejte
-   cestu do filtru `terraform` nebo `ansible` v `detect-changes`. `docker/**` je
-   už zahrnuté ve filtru `docker`.
+4. **Zkontrolujte detekci změn.** Přidejte do `detect-changes` filtr `media`
+   s cestami specifickými pro hostitele a sdílenými vstupy nasazení, například:
 
-5. **Kontroly souborů.** Deploy krok kontroluje, že stávající playbooky existují
-   pomocí `test -f`. Přidejte `test -f ansible/media.yml`, pokud chcete, aby
-   workflow selhalo brzy, když soubor chybí.
+   ```yaml
+   media:
+       - 'ansible/media.yml'
+       - 'ansible/inventory/**'
+       - 'config/**'
+       - '.github/actions/**'
+       - 'scripts/wait-for-proxmox-guest-key.sh'
+       - 'scripts/proxmox-known-hosts.sh'
+       - 'scripts/deploy-workloads.sh'
+       - 'docker/media/**'
+   ```
+
+   Pokud hostitel používá Alpine bootstrap, přidejte i jeho skript. Dále přidejte
+   `MEDIA: ${{ steps.filter.outputs.media }}` do bloku `env` kroku
+   `Resolve deploy workloads` a zahrňte `media` do pole `hosts` v obou větvích
+   tohoto kroku. Stávající sdílené filtry (`config/**`, `ansible/inventory/**` a
+   `.github/actions/**`) už spouštějí všechny hostitele; `terraform` a
+   `force_deploy` vybírají všechny čtyři stávající hostitele, takže tam přidejte
+   i `media`.
+
+5. **Kontroly souborů.** Deploy funkce před spuštěním zkontroluje existenci
+   `ansible/media.yml` pomocí `test -f` a `require_env` ověří proměnné, které
+   používá.
 
 ## 7. Dokumentace a validace
 
@@ -505,7 +529,7 @@ Commitněte na větvi `feat/<name>`, otevřete pull request a po mergi pushněte
 1. Zkontrolujte job **1. Terraform Plan**: nová VM nebo LXC by se měla vytvořit
    před apply.
 2. Zkontrolujte logy deploy jobu pro bootstrap, `wait_for_connection` a běh
-   `ansible-playbook`.
+   `ansible-playbook`; každý vybraný hostitel vypíše vlastní sekci logu.
 3. Ověřte SSH:
 
    ```bash
